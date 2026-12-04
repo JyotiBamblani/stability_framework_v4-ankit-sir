@@ -1,0 +1,51 @@
+{
+  "BASE_SEED": 42,
+  "TEST_SIZE": 0.2,
+  "MAX_ROWS": 20000,
+  "R": 20,
+  "SHAP_N": 200,
+  "NOISE_SIGMAS": [
+    0.05,
+    0.1,
+    0.2
+  ],
+  "PRIMARY_SIGMA": 0.1,
+  "N_NOISE": 8,
+  "TOPK": 5,
+  "RBO_P": 0.9,
+  "LAMBDA_MAIN": 0.5,
+  "X_R": 10,
+  "X_ROWS": 150,
+  "X_NOISE": 4,
+  "RF": {
+    "n_estimators": 100,
+    "n_jobs": -1
+  },
+  "XGB": {
+    "n_estimators": 100,
+    "max_depth": 5,
+    "learning_rate": 0.05,
+    "subsample": 0.8,
+    "colsample_bytree": 0.8,
+    "eval_metric": "logloss",
+    "n_jobs": -1,
+    "verbosity": 0
+  },
+  "LGBM": {
+    "n_estimators": 100,
+    "learning_rate": 0.05,
+    "n_jobs": -1,
+    "verbose": -1
+  },
+  "LR": {
+    "max_iter": 1000
+  },
+  "CAT": {
+    "iterations": 100,
+    "learning_rate": 0.05,
+    "depth": 6,
+    "verbose": 0,
+    "allow_writing_files": false
+  },
+  "demo": false
+}
