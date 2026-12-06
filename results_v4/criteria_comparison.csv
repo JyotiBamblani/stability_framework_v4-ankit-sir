@@ -1,55 +1,55 @@
 Dataset,Criterion,Ranking,Kendall_tau_vs_proposed
-TELCO,Proposed T = AUC + lambda*S_final,XGB > LGBM > RF > LR,1.0
-TELCO,AUC only,XGB > LR > LGBM > RF,0.3333333333333334
-TELCO,Kendall W only,RF > XGB > LGBM > LR,0.3333333333333334
-TELCO,Top-k Jaccard only,LR > RF > XGB > LGBM,-0.6666666666666669
-TELCO,Nogueira index only,LR > RF > XGB > LGBM,-0.6666666666666669
-TELCO,RBO only,RF > XGB > LGBM > LR,0.3333333333333334
-TELCO,Sensitivity only (lower = better),LR > XGB > LGBM > RF,0.0
-TELCO,Feature-level S_var only (v3),RF > XGB > LGBM > LR,0.3333333333333334
-TELCO,AUC + lambda*S_dyn (v3 composite),XGB > LGBM > RF > LR,1.0
-CREDIT,Proposed T = AUC + lambda*S_final,RF > XGB > LGBM > LR,1.0
-CREDIT,AUC only,XGB > LGBM > RF > LR,0.3333333333333334
-CREDIT,Kendall W only,RF > XGB > LGBM > LR,1.0
-CREDIT,Top-k Jaccard only,RF > XGB > LGBM > LR,1.0
-CREDIT,Nogueira index only,RF > XGB > LGBM > LR,1.0
-CREDIT,RBO only,RF > XGB > LGBM > LR,1.0
-CREDIT,Sensitivity only (lower = better),LR > LGBM > RF > XGB,-0.6666666666666669
-CREDIT,Feature-level S_var only (v3),RF > LGBM > XGB > LR,0.6666666666666669
-CREDIT,AUC + lambda*S_dyn (v3 composite),RF > LGBM > XGB > LR,0.6666666666666669
-BANK,Proposed T = AUC + lambda*S_final,XGB > LGBM > RF > LR,1.0
-BANK,AUC only,XGB > LGBM > RF > LR,1.0
-BANK,Kendall W only,RF > LGBM > XGB > LR,0.0
-BANK,Top-k Jaccard only,LR > LGBM > RF > XGB,-0.6666666666666669
-BANK,Nogueira index only,LR > LGBM > RF > XGB,-0.6666666666666669
-BANK,RBO only,RF > LGBM > XGB > LR,0.0
-BANK,Sensitivity only (lower = better),LR > XGB > LGBM > RF,0.0
-BANK,Feature-level S_var only (v3),RF > LGBM > XGB > LR,0.0
-BANK,AUC + lambda*S_dyn (v3 composite),XGB > LGBM > RF > LR,1.0
-ADULT,Proposed T = AUC + lambda*S_final,XGB > LGBM > LR > RF,1.0
-ADULT,AUC only,LGBM > XGB > LR > RF,0.6666666666666669
-ADULT,Kendall W only,RF > LR > XGB > LGBM,-0.6666666666666669
-ADULT,Top-k Jaccard only,LGBM > XGB > LR > RF,0.6666666666666669
-ADULT,Nogueira index only,LGBM > XGB > LR > RF,0.6666666666666669
-ADULT,RBO only,LGBM > XGB > RF > LR,0.3333333333333334
-ADULT,Sensitivity only (lower = better),LR > XGB > RF > LGBM,0.0
-ADULT,Feature-level S_var only (v3),RF > LR > LGBM > XGB,-1.0
-ADULT,AUC + lambda*S_dyn (v3 composite),XGB > LGBM > LR > RF,1.0
-GERMAN,Proposed T = AUC + lambda*S_final,XGB > RF > LGBM > LR,1.0
-GERMAN,AUC only,XGB > LR > LGBM > RF,0.0
-GERMAN,Kendall W only,RF > LGBM > XGB > LR,0.3333333333333334
-GERMAN,Top-k Jaccard only,LGBM > XGB > LR > RF,0.0
-GERMAN,Nogueira index only,LGBM > XGB > LR > RF,0.0
-GERMAN,RBO only,LGBM > XGB > RF > LR,0.3333333333333334
-GERMAN,Sensitivity only (lower = better),LR > RF > XGB > LGBM,-0.3333333333333334
-GERMAN,Feature-level S_var only (v3),RF > LGBM > LR > XGB,0.0
-GERMAN,AUC + lambda*S_dyn (v3 composite),XGB > RF > LGBM > LR,1.0
-BREAST,Proposed T = AUC + lambda*S_final,RF > LR > XGB > LGBM,1.0
-BREAST,AUC only,LR > XGB > LGBM > RF,0.0
-BREAST,Kendall W only,RF > XGB > LR > LGBM,0.6666666666666669
-BREAST,Top-k Jaccard only,RF > XGB > LGBM > LR,0.3333333333333334
-BREAST,Nogueira index only,RF > XGB > LGBM > LR,0.3333333333333334
-BREAST,RBO only,RF > XGB > LGBM > LR,0.3333333333333334
-BREAST,Sensitivity only (lower = better),LR > XGB > LGBM > RF,0.0
-BREAST,Feature-level S_var only (v3),RF > LR > XGB > LGBM,1.0
-BREAST,AUC + lambda*S_dyn (v3 composite),RF > LR > XGB > LGBM,1.0
+TELCO,Proposed T = AUC + lambda*S_final,RFR > XGB > LGBM > RF > LR,0.9999999999999999
+TELCO,AUC only,XGB > RFR > LR > LGBM > RF,0.39999999999999997
+TELCO,Kendall W only,RF > RFR > XGB > LGBM > LR,0.39999999999999997
+TELCO,Top-k Jaccard only,RFR > RF > LR > XGB > LGBM,0.19999999999999998
+TELCO,Nogueira index only,RFR > RF > LR > XGB > LGBM,0.19999999999999998
+TELCO,RBO only,RFR > RF > XGB > LGBM > LR,0.6
+TELCO,Sensitivity only (lower = better),LR > RFR > XGB > LGBM > RF,0.19999999999999998
+TELCO,Feature-level S_var only (v3),RF > RFR > XGB > LGBM > LR,0.39999999999999997
+TELCO,AUC + lambda*S_dyn (v3 composite),RFR > XGB > LGBM > RF > LR,0.9999999999999999
+CREDIT,Proposed T = AUC + lambda*S_final,RFR > RF > XGB > LGBM > LR,0.9999999999999999
+CREDIT,AUC only,XGB > LGBM > RFR > RF > LR,0.19999999999999998
+CREDIT,Kendall W only,RFR > RF > XGB > LGBM > LR,0.9999999999999999
+CREDIT,Top-k Jaccard only,RFR > RF > XGB > LGBM > LR,0.9999999999999999
+CREDIT,Nogueira index only,RFR > RF > XGB > LGBM > LR,0.9999999999999999
+CREDIT,RBO only,RFR > RF > XGB > LGBM > LR,0.9999999999999999
+CREDIT,Sensitivity only (lower = better),LR > LGBM > RFR > RF > XGB,-0.39999999999999997
+CREDIT,Feature-level S_var only (v3),RF > RFR > LGBM > XGB > LR,0.6
+CREDIT,AUC + lambda*S_dyn (v3 composite),RFR > RF > LGBM > XGB > LR,0.7999999999999999
+BANK,Proposed T = AUC + lambda*S_final,XGB > LGBM > RFR > RF > LR,0.9999999999999999
+BANK,AUC only,XGB > LGBM > RFR > RF > LR,0.9999999999999999
+BANK,Kendall W only,RF > RFR > LGBM > XGB > LR,-0.19999999999999998
+BANK,Top-k Jaccard only,LR > RFR > LGBM > RF > XGB,-0.6
+BANK,Nogueira index only,LR > RFR > LGBM > RF > XGB,-0.6
+BANK,RBO only,RF > RFR > LGBM > XGB > LR,-0.19999999999999998
+BANK,Sensitivity only (lower = better),LR > XGB > RFR > LGBM > RF,0.0
+BANK,Feature-level S_var only (v3),RF > RFR > LGBM > XGB > LR,-0.19999999999999998
+BANK,AUC + lambda*S_dyn (v3 composite),XGB > LGBM > RFR > RF > LR,0.9999999999999999
+ADULT,Proposed T = AUC + lambda*S_final,RFR > XGB > LGBM > RF > LR,0.9999999999999999
+ADULT,AUC only,LGBM > XGB > RFR > LR > RF,0.19999999999999998
+ADULT,Kendall W only,RFR > RF > XGB > LGBM > LR,0.6
+ADULT,Top-k Jaccard only,LGBM > RF > XGB > LR > RFR,-0.19999999999999998
+ADULT,Nogueira index only,LGBM > RF > XGB > LR > RFR,-0.19999999999999998
+ADULT,RBO only,LGBM > XGB > RFR > RF > LR,0.39999999999999997
+ADULT,Sensitivity only (lower = better),LR > RFR > RF > XGB > LGBM,-0.19999999999999998
+ADULT,Feature-level S_var only (v3),RF > RFR > LR > LGBM > XGB,-0.19999999999999998
+ADULT,AUC + lambda*S_dyn (v3 composite),RFR > XGB > LGBM > RF > LR,0.9999999999999999
+GERMAN,Proposed T = AUC + lambda*S_final,RF > XGB > RFR > LGBM > LR,0.9999999999999999
+GERMAN,AUC only,XGB > LR > RFR > LGBM > RF,-0.19999999999999998
+GERMAN,Kendall W only,RF > LGBM > XGB > RFR > LR,0.6
+GERMAN,Top-k Jaccard only,LGBM > XGB > LR > RF > RFR,-0.19999999999999998
+GERMAN,Nogueira index only,LGBM > XGB > LR > RF > RFR,-0.19999999999999998
+GERMAN,RBO only,LGBM > XGB > RF > RFR > LR,0.19999999999999998
+GERMAN,Sensitivity only (lower = better),LR > RFR > RF > XGB > LGBM,-0.19999999999999998
+GERMAN,Feature-level S_var only (v3),RF > RFR > LGBM > XGB > LR,0.6
+GERMAN,AUC + lambda*S_dyn (v3 composite),RF > XGB > RFR > LGBM > LR,0.9999999999999999
+BREAST,Proposed T = AUC + lambda*S_final,RF > RFR > LR > XGB > LGBM,0.9999999999999999
+BREAST,AUC only,LR > XGB > LGBM > RFR > RF,-0.39999999999999997
+BREAST,Kendall W only,RF > RFR > XGB > LR > LGBM,0.7999999999999999
+BREAST,Top-k Jaccard only,RF > RFR > XGB > LGBM > LR,0.6
+BREAST,Nogueira index only,RF > RFR > XGB > LGBM > LR,0.6
+BREAST,RBO only,RF > RFR > XGB > LGBM > LR,0.6
+BREAST,Sensitivity only (lower = better),LR > XGB > RFR > LGBM > RF,-0.19999999999999998
+BREAST,Feature-level S_var only (v3),RF > RFR > LR > XGB > LGBM,0.9999999999999999
+BREAST,AUC + lambda*S_dyn (v3 composite),RFR > RF > LR > XGB > LGBM,0.7999999999999999

@@ -1,0 +1,13 @@
+Model,Check,Expected,Spearman,Pass
+LGBM,S_final vs training size,positive,1.0,True
+LGBM,S_final vs feature correlation rho,negative,-1.0,True
+LGBM,S_final vs agreement with true importance (rho=0),positive,0.8294154304223181,True
+LR,S_final vs training size,positive,1.0,True
+LR,S_final vs feature correlation rho,negative,-1.0,True
+LR,S_final vs agreement with true importance (rho=0),positive,0.4738704723373514,True
+RF,S_final vs training size,positive,1.0,True
+RF,S_final vs feature correlation rho,negative,-1.0,True
+RF,S_final vs agreement with true importance (rho=0),positive,0.877597220791855,True
+XGB,S_final vs training size,positive,1.0,True
+XGB,S_final vs feature correlation rho,negative,-1.0,True
+XGB,S_final vs agreement with true importance (rho=0),positive,0.521829983464568,True

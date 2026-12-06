@@ -10,8 +10,11 @@ RUN:
     python stability_framework_v4.py --sanity                  # 1 min   : checks the SHAP / rank code path
     python stability_framework_v4.py --demo --quick            # 2 min   : smoke test on synthetic mixed data
     python stability_framework_v4.py --validate                # ~10 min : synthetic construct-validity experiment
-    python stability_framework_v4.py --out results_v4          # STANDARD: 6 datasets, 5 seeds, R=20, 200 SHAP rows
-    python stability_framework_v4.py --full --out results_v4   # PAPER   : 10 seeds, R=30, 500 SHAP rows, 4 noise levels
+    python stability_framework_v4.py --out results_v4          # DEFAULT : 6 datasets, 10 seeds, R=20, 200 SHAP rows (paper-grade)
+    python stability_framework_v4.py --full --out results_v4   # HEAVY   : 10 seeds, R=30, 500 SHAP rows, 4 noise levels (~1-1.5 days)
+    python stability_framework_v4.py --seeds 5                 # first 5 seeds (42-46) ; later  --seeds 10  adds seeds 47-51 only
+    python stability_framework_v4.py --seed-start 47 --seeds 5 # run seeds 47-51 in a SECOND notebook; attach its output later and it is merged
+  NOTE: with < 6 seeds a paired Wilcoxon test can never reach p < 0.05 (min p = 2/2^n) -> use >= 10 seeds for the paper
   options: --datasets TELCO CREDIT BANK ADULT GERMAN BREAST   --models RF XGB LR LGBM CAT   --data-dir ./data
            --seeds N --r R --shap-n N --jobs N --max-rows 20000 --skip-extras --fresh (ignore saved partial results)
   RESUME / KAGGLE (no need to repeat a full run):
@@ -21,6 +24,16 @@ RUN:
     * new Kaggle session: Save Version, then in the next notebook Add Data -> previous notebook output; it is found and merged
       automatically (or --resume-from <folder>).  Only folders with IDENTICAL settings are merged; different flags -> clear error.
     * --analyze-only builds tables / figures from whatever exists;  STATUS.txt in the output folder says ALL DONE or NOT FINISHED
+  AUTO-BACKUP (survives a dead Kaggle session):  --backup-to <kaggle-username>/<dataset-slug>  [--backup-every 10]
+    uploads the results as a PRIVATE Kaggle Dataset version every N runs and at the end.  Needs Internet ON and Kaggle Secrets
+    KAGGLE_USERNAME + KAGGLE_KEY (or KAGGLE_API_TOKEN) attached to the notebook.  A failed upload never stops the run.
+    New session: Add Input -> that dataset, run the same command -> it is merged and the run continues.
+
+v4.1 ADDITIONS (after the first 5-seed run): RFR = regularised RF as 5th model (fairness vs untuned RF); paired-t + Holm next to Wilcoxon;
+  Nemenyi / Friedman ACROSS datasets; selection_change table (does stability change the winner?); metric_agreement (Kendall tau between
+  stability metrics); Fisher-z pooled AUC-stability correlation; pooled collinearity link; bigger KernelSHAP comparison; synthetic
+  validation runs AUTOMATICALLY after the main runs; missing optional packages (openpyxl, catboost, ...) are pip-installed automatically.
+  NOTE: SMOTE is applied in the encoded space (one-hot columns become fractional) - mention this when you report the imbalance ablation.
 
 WHAT CHANGED vs v3  (each item answers a weakness a reviewer would raise)
   1. DATASETS      : CHURN2 (AUC = 1.000, leakage-like) removed. Now TELCO, CREDIT (UCI-350), BANK (bank churn), ADULT (UCI-2),
@@ -46,6 +59,27 @@ WHAT CHANGED vs v3  (each item answers a weakness a reviewer would raise)
 """
 import argparse, json, os, sys, time, warnings
 from dataclasses import dataclass
+
+
+def _ensure(pkgs):
+    """pip-install optional packages only when they are missing (Kaggle / Colab).  Set STAB_NO_AUTOINSTALL=1 to disable."""
+    if os.environ.get("STAB_NO_AUTOINSTALL"):
+        return
+    import importlib, subprocess
+    for mod, pipname in pkgs:
+        try:
+            importlib.import_module(mod)
+        except Exception:
+            for extra in ([], ["--break-system-packages"]):
+                try:
+                    if subprocess.run([sys.executable, "-m", "pip", "install", "-q", pipname] + extra, timeout=900).returncode == 0:
+                        break
+                except Exception:
+                    pass
+
+
+_ensure([("openpyxl", "openpyxl"), ("catboost", "catboost"), ("imblearn", "imbalanced-learn"), ("statsmodels", "statsmodels"),
+         ("ucimlrepo", "ucimlrepo"), ("kagglehub", "kagglehub")])
 import numpy as np, pandas as pd
 from scipy import stats
 from scipy.stats import rankdata
@@ -65,20 +99,23 @@ except Exception:
     HAS_CAT = False
 
 warnings.filterwarnings("ignore")
+import socket
+socket.setdefaulttimeout(float(os.environ.get("STAB_NET_TIMEOUT", 45)))        # a stuck download now raises an error (dataset is skipped) instead of hanging
 import logging; logging.getLogger("shap").setLevel(logging.ERROR)
 
-MODELS = ["RF", "XGB", "LR", "LGBM"] + (["CAT"] if HAS_CAT else [])
+MODELS = ["RF", "RFR", "XGB", "LR", "LGBM"] + (["CAT"] if HAS_CAT else [])   # RFR = regularised RF (min_samples_leaf = 5)
 DATASETS = ["TELCO", "CREDIT", "BANK", "ADULT", "GERMAN", "BREAST"]
 
 CONFIG = dict(
     BASE_SEED=42, TEST_SIZE=0.20, MAX_ROWS=20000,
-    N_SEEDS=5, R=20, SHAP_N=200,                         # STANDARD profile (use --full for the paper run)
+    N_SEEDS=10, R=20, SHAP_N=200,                        # DEFAULT = paper-grade seeds (10).  --full = R 30 / 500 rows / 4 noise levels
     NOISE_SIGMAS=[0.05, 0.1, 0.2], PRIMARY_SIGMA=0.1, N_NOISE=8, EPS=1e-8,
     LAMBDA_MAIN=0.5, LAMBDA_GRID=[round(x, 2) for x in np.linspace(0, 1, 21)], TOPK=5, RBO_P=0.9,
     N_DIRICHLET=10000,
     # reduced settings for the extras
     X_R=10, X_ROWS=150, X_NOISE=4,
     RF=dict(n_estimators=100, n_jobs=-1),
+    RFR=dict(n_estimators=100, min_samples_leaf=5, n_jobs=-1),          # not part of the resume signature (older results stay valid)
     XGB=dict(n_estimators=100, max_depth=5, learning_rate=0.05, subsample=0.8, colsample_bytree=0.8, eval_metric="logloss", n_jobs=-1, verbosity=0),
     LGBM=dict(n_estimators=100, learning_rate=0.05, n_jobs=-1, verbose=-1),
     LR=dict(max_iter=1000),
@@ -95,6 +132,7 @@ def _find(data_dir, fname, slug):
         for root, _, files in os.walk(data_dir):
             if fname in files:
                 return os.path.join(root, fname)
+    print(f"   [data] {fname} not found in --data-dir -> trying Kaggle download ({slug}); put the file in ./data to skip this", flush=True)
     import kagglehub
     return os.path.join(kagglehub.dataset_download(slug), fname)
 
@@ -173,10 +211,24 @@ def load_adult(d):
 
 
 def load_german(d):
+    """German credit (1000 rows).  Local files first (UCI raw `german.data`, or a Kaggle csv with a Risk/class column), then UCI / OpenML."""
+    if d:
+        for root, _, files in os.walk(d):
+            for fn in files:
+                low, p = fn.lower(), os.path.join(root, fn)
+                if low == "german.data":                                       # UCI raw file: space separated, 21 columns, last = 1 good / 2 bad
+                    df = pd.read_csv(p, sep=r"\s+", header=None)
+                    return df.iloc[:, :-1].copy(), (df.iloc[:, -1] == 2).astype(int).reset_index(drop=True)
+                if low in ("german_credit_data.csv", "german.csv", "credit_g.csv", "credit-g.csv"):
+                    df = pd.read_csv(p)
+                    df = df.drop(columns=[c for c in df.columns if str(c).lower().startswith("unnamed")])
+                    tgt = [c for c in df.columns if str(c).lower() in ("risk", "class", "target", "credit_risk")]
+                    if tgt:
+                        t = df[tgt[0]].astype(str).str.strip().str.lower()
+                        return df.drop(columns=tgt[0]).reset_index(drop=True), t.isin(["bad", "2"]).astype(int).reset_index(drop=True)
     X, t = _uci_or_openml(144, "credit-g", 1)
     t = t.astype(str).str.strip().str.lower()
-    y = t.isin(["2", "bad"]).astype(int)                                          # 1 = bad credit risk
-    return X, y
+    return X, t.isin(["2", "bad"]).astype(int)                                    # 1 = bad credit risk
 
 
 def load_breast(d):
@@ -257,8 +309,8 @@ def gsum(sv, groups):
 # ====================================================================================================== models / SHAP
 def make_model(name, seed, imb="none", inner=None, ov=None, ytr=None):
     ov = ov or {}; cw = "balanced" if imb == "cw" else None
-    if name == "RF":
-        kw = {**CONFIG["RF"], **ov}; kw.update({"n_jobs": inner} if inner else {})
+    if name in ("RF", "RFR"):
+        kw = {**CONFIG[name], **ov}; kw.update({"n_jobs": inner} if inner else {})
         return RandomForestClassifier(random_state=seed, class_weight=cw, **kw)
     if name == "XGB":
         kw = {**CONFIG["XGB"], **ov}; kw.update({"n_jobs": inner} if inner else {})
@@ -522,17 +574,64 @@ def stat_tests(df):
             rows.append(dict(Dataset=ds, Test="Friedman (blocks = seeds)", Metric=c, Pair=f"{len(ms)} models", Mean_diff=np.nan, CI_lo=np.nan, CI_hi=np.nan, Statistic=s, p=p, p_holm=np.nan, Cohen_dz=np.nan))
             if c == "AUC":
                 continue
-            tmp, ps = [], []
+            tmp, ps, pts = [], [], []
             for i, a in enumerate(ms):
                 for b in ms[i + 1:]:
                     d = (P[a] - P[b]).values; lo, hi = ci95(d)
                     p = 1.0 if np.allclose(d, 0) else stats.wilcoxon(P[a], P[b]).pvalue
                     sd = d.std(ddof=1)
+                    pt = 1.0 if (np.allclose(d, 0) or not sd > 0) else stats.ttest_rel(P[a], P[b]).pvalue
                     tmp.append(dict(Dataset=ds, Test="Wilcoxon signed-rank (paired over seeds)", Metric=c, Pair=f"{a} vs {b}", Mean_diff=d.mean(),
-                                    CI_lo=lo, CI_hi=hi, Statistic=np.nan, p=p, Cohen_dz=d.mean() / sd if sd > 0 else np.nan)); ps.append(p)
-            for r, ph in zip(tmp, holm(ps)):
-                r["p_holm"] = ph; rows.append(r)
+                                    CI_lo=lo, CI_hi=hi, Statistic=np.nan, p=p, Cohen_dz=d.mean() / sd if sd > 0 else np.nan, Min_possible_p=2.0 / 2 ** len(d))); ps.append(p); pts.append(pt)
+            for r, ph, pth, pt in zip(tmp, holm(ps), holm(pts), pts):
+                r["p_holm"] = ph; r["p_ttest"] = pt; r["p_ttest_holm"] = pth; rows.append(r)
     return pd.DataFrame(rows)
+
+
+NEMENYI_Q05 = {2: 1.960, 3: 2.343, 4: 2.569, 5: 2.728, 6: 2.850, 7: 2.949, 8: 3.031, 9: 3.102, 10: 3.164}
+
+
+def nemenyi_table(mt):
+    """Demsar-style comparison ACROSS datasets (blocks = datasets): average rank, Friedman p, Nemenyi critical difference (alpha = .05)."""
+    rows = []
+    for metric in ["AUC", "S_final", "Tradeoff"]:
+        P = mt.pivot(index="Dataset", columns="Model", values=metric).dropna()
+        N, k = P.shape
+        if N < 3 or k < 3 or k not in NEMENYI_Q05:
+            continue
+        avg = P.rank(axis=1, ascending=False).mean(); p = stats.friedmanchisquare(*[P[m].values for m in P.columns])[1]
+        cd = NEMENYI_Q05[k] * np.sqrt(k * (k + 1) / (6.0 * N))
+        for m in P.columns:
+            rows.append(dict(Metric=metric, Model=m, Avg_rank_1_is_best=avg[m], Critical_difference=cd, Friedman_p_across_datasets=p, N_datasets=N,
+                             Not_significantly_worse_than_best=bool(avg[m] - avg.min() < cd)))
+    return pd.DataFrame(rows)
+
+
+def selection_change_table(mt):
+    """Does adding stability change WHICH model you would pick (vs AUC only)?"""
+    rows = []
+    for ds, g in mt.groupby("Dataset", sort=False):
+        a, t = g.loc[g.AUC.idxmax(), "Model"], g.loc[g.Tradeoff.idxmax(), "Model"]
+        rows.append(dict(Dataset=ds, Best_by_AUC=a, Best_by_T=t, Best_by_stability=g.loc[g.S_final.idxmax(), "Model"], Winner_changes=bool(a != t),
+                         Kendall_tau_AUC_vs_T=stats.kendalltau(g.AUC, g.Tradeoff)[0]))
+    d = pd.DataFrame(rows)
+    if len(d):
+        d = pd.concat([d, pd.DataFrame([dict(Dataset="SUMMARY", Best_by_AUC="", Best_by_T="", Best_by_stability="",
+                                             Winner_changes=f"{int(d.Winner_changes.sum())}/{len(d)} datasets", Kendall_tau_AUC_vs_T=d.Kendall_tau_AUC_vs_T.mean())])])
+    return d
+
+
+def metric_agreement(mt):
+    """Kendall tau between the model rankings produced by different stability metrics (averaged over datasets)."""
+    cols = {"S_final": 1, "S_var_feature": 1, "Kendall_W": 1, "RBO": 1, "TopK_Jaccard": 1, "Nogueira": 1, "Sens_rel": -1}
+    mats = []
+    for ds, g in mt.groupby("Dataset", sort=False):
+        X = pd.DataFrame({k: g.set_index("Model")[k] * v for k, v in cols.items() if k in g and g[k].notna().all()})
+        mats.append(X.corr(method="kendall"))
+    if not mats:
+        return pd.DataFrame()
+    m = pd.concat(mats).groupby(level=0).mean(); order = [c for c in cols if c in m.index]
+    return m.loc[order, order].reset_index().rename(columns={"index": "Metric"})
 
 
 def lambda_analysis(mt):
@@ -620,6 +719,16 @@ def correlation_table(df, mt):
             per = [stats.spearmanr(s_[["AUC"]].values.ravel(), s_["S_final"].values)[0] for _, s_ in h.groupby("Seed") if len(s_) > 2]
             rows.append(dict(Dataset=ds, Scope="per-seed rho across models: mean (fraction < 0 in Pearson_p col)", Pearson_r=np.nan, Pearson_p=float(np.mean(np.array(per) < 0)),
                              Spearman_rho=float(np.nanmean(per)), Spearman_p=np.nan))
+    import re
+    zs, ws = [], []
+    for r in rows:
+        if str(r["Scope"]).startswith("WITHIN") and abs(r["Pearson_r"]) < 0.999:
+            n = int(re.search(r"n=(\d+)", r["Scope"]).group(1)); nm = df[df.Dataset == r["Dataset"]].Model.nunique()
+            zs.append(np.arctanh(r["Pearson_r"])); ws.append(max(n - 3 - (nm - 1), 1))
+    if len(zs) >= 2:
+        zb = float(np.average(zs, weights=ws)); se = 1 / np.sqrt(sum(ws))
+        rows.append(dict(Dataset="ALL", Scope=f"WITHIN models, Fisher-z meta-analysis over {len(zs)} datasets", Pearson_r=float(np.tanh(zb)),
+                         Pearson_p=float(2 * (1 - stats.norm.cdf(abs(zb) / se))), Spearman_rho=np.nan, Spearman_p=np.nan))
     return pd.DataFrame(rows)
 
 
@@ -681,7 +790,12 @@ def feature_instability(store, splits):
     for (ds, m), g in t.groupby(["Dataset", "Model"], sort=False):
         r, p = stats.spearmanr(g.Max_abs_corr, g.Rank_sd)
         summ.append(dict(Dataset=ds, Model=m, Spearman_maxcorr_vs_ranksd=r, p=p, n_features=len(g)))
-    return t, pd.DataFrame(summ)
+    sm = pd.DataFrame(summ)
+    if len(sm) >= 4:
+        v = sm.Spearman_maxcorr_vs_ranksd.dropna()
+        sm = pd.concat([sm, pd.DataFrame([dict(Dataset="ALL", Model=f"mean over {len(v)} dataset x model pairs", Spearman_maxcorr_vs_ranksd=float(v.mean()),
+                                               p=float(stats.wilcoxon(v).pvalue) if (v != 0).any() else np.nan, n_features=int(sm.n_features.sum()))])])
+    return t, sm
 
 
 def _small_run(name, sp, seed, mode="both", imb="none", ov=None, rows=None, R=None, noise=True, explainer="exact", kcfg=None):
@@ -736,10 +850,10 @@ def rows_sensitivity(splits):
 
 def kernel_vs_tree(splits):
     ds = "BREAST" if "BREAST" in splits else next(iter(splits)); sp = splits[ds]; rows, imp = [], {}
-    kc = dict(nsamples=100, background=25)
+    kc = dict(nsamples=200, background=30)
     for ex in ("exact", "kernel"):
         t = time.time()
-        res = explain("LGBM", sp, CONFIG["BASE_SEED"], 5, 20, explainer=ex, n_noise=3, sigmas=[CONFIG["PRIMARY_SIGMA"]], kcfg=kc)
+        res = explain("LGBM", sp, CONFIG["BASE_SEED"], 8, 40, explainer=ex, n_noise=4, sigmas=[CONFIG["PRIMARY_SIGMA"]], kcfg=kc)
         m = metrics_from(res, np.random.default_rng(0)); imp[ex] = np.abs(res["base_sv"]).mean(0)
         rows.append(dict(Dataset=ds, Explainer="TreeSHAP (exact)" if ex == "exact" else "KernelSHAP (approx.)", S_var=m["S_var"], S_rank=m["S_rank"], S_perturb=m["S_perturb"], Seconds=time.time() - t))
     cos = float(imp["exact"] @ imp["kernel"] / (np.linalg.norm(imp["exact"]) * np.linalg.norm(imp["kernel"]) + 1e-12))
@@ -811,6 +925,30 @@ def validate(out, quick=False):
 
 
 # ====================================================================================================== figures
+def framework_diagram(out):
+    """Methodology figure for the paper (no data needed)."""
+    import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
+    from matplotlib.patches import FancyBboxPatch, FancyArrowPatch
+    fig, ax = plt.subplots(figsize=(10.5, 4.6)); ax.axis("off"); ax.set_xlim(0, 100); ax.set_ylim(0, 46)
+    def box(x, y, w, h, title, body, fc):
+        ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.3,rounding_size=1.2", fc=fc, ec="#333", lw=1))
+        ax.text(x + w / 2, y + h - 2.2, title, ha="center", va="center", fontsize=8, fontweight="bold")
+        ax.text(x + w / 2, y + h / 2 - 2.0, body, ha="center", va="center", fontsize=6.6, linespacing=1.35)
+    def arrow(x1, y1, x2, y2):
+        ax.add_patch(FancyArrowPatch((x1, y1), (x2, y2), arrowstyle="-|>", mutation_scale=10, lw=1.1, color="#333"))
+    W, H, y1, y2 = 29, 17, 26, 5
+    box(1, y1, W, H, "1  Data & protocol", "6 tabular datasets\ntrain-only imputation / scaling\none-hot nominals (grouped)\nseeds 42..51, 80/20 stratified split", "#e8f1fb")
+    box(35.5, y1, W, H, "2  Re-training", "R bootstrap re-trainings\n(data resampling + model seed)\nRF, XGB, LGBM, CatBoost, LR", "#e8f1fb")
+    box(70, y1, W, H, "3  Explanation", "exact TreeSHAP / Linear SHAP\nsummed back to ORIGINAL features\nR x F importance matrix\n+ SHAP under Gaussian noise", "#e8f1fb")
+    box(70, y2, W, H, "4  Stability components", "S_var : importance-weighted CV\nS_rank : all-pairs Spearman\n(+ Kendall W, RBO, top-k, Nogueira)\nS_perturb : sigma sweep, continuous cols", "#fdf0d9")
+    box(35.5, y2, W, H, "5  Composite & trade-off", "S_final = mean(S_var, S_rank, S_perturb)\nT = AUC + lambda * S_final\nablation: geo / harm / min / dynamic", "#fdf0d9")
+    box(1, y2, W, H, "6  Decision & evidence", "lambda sweep, Pareto, rank acceptability\nFriedman, Wilcoxon-Holm, CI\nbaselines, R-convergence, faithfulness\nsynthetic validation, extras", "#e6f4e6")
+    arrow(30.6, y1 + H / 2, 34.9, y1 + H / 2); arrow(65.1, y1 + H / 2, 69.4, y1 + H / 2)
+    arrow(84.5, y1 - 0.4, 84.5, y2 + H + 0.4); arrow(69.4, y2 + H / 2, 65.1, y2 + H / 2); arrow(34.9, y2 + H / 2, 30.6, y2 + H / 2)
+    ax.text(50, 1.2, "Same protocol for every dataset, model and seed; every run is saved and resumable", ha="center", fontsize=6.5, style="italic", color="#555")
+    fig.tight_layout(); os.makedirs(f"{out}/figs", exist_ok=True); fig.savefig(f"{out}/figs/framework_diagram.png", dpi=300, bbox_inches="tight"); plt.close(fig)
+
+
 def figures(out, df, mt, s2):
     import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
     plt.rcParams.update({"font.size": 8, "axes.grid": True, "grid.alpha": .25}); os.makedirs(f"{out}/figs", exist_ok=True)
@@ -818,6 +956,10 @@ def figures(out, df, mt, s2):
     def save(fig, name):
         fig.tight_layout(); fig.savefig(f"{out}/figs/{name}.png", dpi=300, bbox_inches="tight"); plt.close(fig)
     dss = list(mt.Dataset.unique())
+    try:
+        framework_diagram(out)
+    except Exception as e:
+        print("fig framework skipped:", e)
     try:                                                                            # heatmap of components
         fig, axes = plt.subplots(1, len(dss), figsize=(3.0 * len(dss), 2.6), squeeze=False)
         cc = ["AUC", "S_var", "S_rank", "S_perturb", "S_final"]
@@ -875,6 +1017,17 @@ def figures(out, df, mt, s2):
         save(fig, "rank_acceptability")
     except Exception as e:
         print("fig acceptability skipped:", e)
+    try:                                                                            # agreement between stability metrics
+        ma = pd.read_csv(f"{out}/metric_agreement.csv").set_index("Metric")
+        if len(ma) > 1:
+            fig, ax = plt.subplots(figsize=(4.2, 3.6)); im = ax.imshow(ma.values, cmap="RdBu_r", vmin=-1, vmax=1); ax.grid(False)
+            ax.set_xticks(range(len(ma))); ax.set_xticklabels(ma.columns, rotation=45, ha="right", fontsize=6); ax.set_yticks(range(len(ma))); ax.set_yticklabels(ma.index, fontsize=6)
+            for i_ in range(len(ma)):
+                for j_ in range(len(ma)):
+                    ax.text(j_, i_, f"{ma.values[i_, j_]:.2f}", ha="center", va="center", fontsize=6)
+            ax.set_title("Kendall tau between metric rankings (mean over datasets)", fontsize=7); fig.colorbar(im, fraction=.046); save(fig, "metric_agreement")
+    except Exception as e:
+        print("fig metric agreement skipped:", e)
     try:                                                                            # lambda leaders
         lt = pd.read_csv(f"{out}/lambda_rankings.csv")
         for ds, g in lt.groupby("Dataset", sort=False):
@@ -924,6 +1077,49 @@ def signature(demo):
     return json.loads(json.dumps(d, default=str))
 
 
+def backup_results(out, slug, note):
+    """Upload the results folder as a PRIVATE Kaggle Dataset version (create it the first time).  Never raises."""
+    try:
+        import shutil, subprocess, tempfile
+        stage = os.path.join(tempfile.gettempdir(), "stab_backup_stage")
+        shutil.rmtree(stage, ignore_errors=True); os.makedirs(stage)
+        keep = ("main_runs.csv", "signature.json", "config.json", "STATUS.txt", "feature_names.json", "validation_trends.csv", "validation_conditions.csv")
+        for f in os.listdir(out):
+            if os.path.isfile(f"{out}/{f}") and (f.endswith(".npy") or f in keep):
+                shutil.copy2(f"{out}/{f}", f"{stage}/{f}")
+        if os.path.isdir(f"{out}/extras"):                                            # flat names: Kaggle datasets keep flat files safest
+            for f in os.listdir(f"{out}/extras"):
+                shutil.copy2(f"{out}/extras/{f}", f"{stage}/extras__{f}")
+        name = slug.split("/", 1)[1]
+        json.dump({"title": f"stability results {name}"[:50], "id": slug, "licenses": [{"name": "CC0-1.0"}]}, open(f"{stage}/dataset-metadata.json", "w"))
+        env = dict(os.environ)
+        try:
+            from kaggle_secrets import UserSecretsClient
+            sc = UserSecretsClient()
+            for k in ("KAGGLE_USERNAME", "KAGGLE_KEY", "KAGGLE_API_TOKEN"):
+                try:
+                    env.setdefault(k, sc.get_secret(k))
+                except Exception:
+                    pass
+        except Exception:
+            pass
+        tok = env.get("KAGGLE_API_TOKEN")                                              # new-style token: also place it where the Kaggle CLI looks
+        if tok:
+            af = os.path.expanduser("~/.kaggle/access_token")
+            if not os.path.exists(af):
+                os.makedirs(os.path.dirname(af), exist_ok=True); open(af, "w").write(tok.strip() + "\n"); os.chmod(af, 0o600)
+        r = subprocess.run(["kaggle", "datasets", "version", "-p", stage, "-m", note], env=env, capture_output=True, text=True, timeout=900)
+        if r.returncode != 0:                                                          # first time: the dataset does not exist yet
+            r = subprocess.run(["kaggle", "datasets", "create", "-p", stage], env=env, capture_output=True, text=True, timeout=900)
+        if r.returncode == 0:
+            print(f"[backup] saved to Kaggle dataset {slug} ({note})", flush=True)
+        else:
+            print(f"[backup] FAILED (the run continues): {(r.stdout + r.stderr).strip()[-300:]}\n"
+                  "         check: Internet ON, Kaggle Secrets KAGGLE_USERNAME / KAGGLE_KEY attached to this notebook", flush=True)
+    except Exception as e:
+        print(f"[backup] skipped -> {type(e).__name__}: {str(e)[:200]}", flush=True)
+
+
 def restore_previous(out, sig, extra_dirs):
     """Merge results of earlier sessions: folders given with --resume-from, plus (on Kaggle) every attached input folder that
     contains signature.json + main_runs.csv.  Only folders with IDENTICAL settings are merged; nothing is overwritten."""
@@ -949,6 +1145,12 @@ def restore_previous(out, sig, extra_dirs):
         for f in os.listdir(c):
             if f.startswith("imps_") and f.endswith(".npy") and not os.path.exists(f"{out}/{f}"):
                 shutil.copy2(f"{c}/{f}", f"{out}/{f}"); copied += 1
+            if f.startswith("validation_") and f.endswith(".csv") and not os.path.exists(f"{out}/{f}"):
+                shutil.copy2(f"{c}/{f}", f"{out}/{f}"); copied += 1
+            if f.startswith("extras__") and f.endswith(".csv"):                       # files written by backup_results()
+                os.makedirs(f"{out}/extras", exist_ok=True)
+                if not os.path.exists(f"{out}/extras/{f[8:]}"):
+                    shutil.copy2(f"{c}/{f}", f"{out}/extras/{f[8:]}"); copied += 1
         if os.path.isdir(f"{c}/extras"):
             os.makedirs(f"{out}/extras", exist_ok=True)
             for f in os.listdir(f"{c}/extras"):
@@ -972,13 +1174,17 @@ def main(argv=None):
     ap.add_argument("--sanity", action="store_true"); ap.add_argument("--validate", action="store_true"); ap.add_argument("--fresh", action="store_true")
     ap.add_argument("--skip-extras", action="store_true")
     ap.add_argument("--max-hours", type=float, help="stop cleanly after this many hours and save (default 10.5 on Kaggle); re-run the same command to continue")
+    ap.add_argument("--backup-to", help="<kaggle-username>/<dataset-slug>: auto-upload results as a private Kaggle Dataset (also env BACKUP_DATASET)")
+    ap.add_argument("--backup-every", type=int, default=10, help="backup after every N finished runs (default 10)")
     ap.add_argument("--analyze-only", action="store_true", help="do not run anything new; build tables/figures from the results found so far")
     ap.add_argument("--resume-from", nargs="*", default=[], help="folders of earlier sessions to merge (Kaggle attached inputs are found automatically)")
-    ap.add_argument("--seeds", type=int); ap.add_argument("--r", type=int); ap.add_argument("--shap-n", type=int); ap.add_argument("--max-rows", type=int)
+    ap.add_argument("--seeds", type=int, help="number of seeds (default 10)"); ap.add_argument("--seed-start", type=int, help="first seed (default 42); e.g. --seed-start 47 --seeds 5 runs seeds 47-51")
+    ap.add_argument("--r", type=int); ap.add_argument("--shap-n", type=int); ap.add_argument("--max-rows", type=int)
     ap.add_argument("--datasets", nargs="*", default=DATASETS); ap.add_argument("--models", nargs="*", default=None)
     ap.add_argument("--jobs", type=int, help="parallel CPU workers (default: all cores, max 8)")
     a, _ = ap.parse_known_args(argv)
     a.out = a.out or ("/kaggle/working/results_v4" if ON_KAGGLE else "results_v4")
+    a.data_dir = a.data_dir or ("/kaggle/input" if ON_KAGGLE else ("data" if os.path.isdir("data") else None))         # local files of attached Kaggle datasets are used first (no internet needed)
     if a.full:
         CONFIG.update(N_SEEDS=10, R=30, SHAP_N=500, NOISE_SIGMAS=[0.01, 0.05, 0.1, 0.2], N_NOISE=10)
     if a.quick:
@@ -1026,7 +1232,7 @@ def main(argv=None):
         try:
             X, y = load_demo(ds) if a.demo else LOADERS[ds](a.data_dir)
             X, y = _subsample(X, y, CONFIG["MAX_ROWS"])
-        except Exception as e:
+        except (Exception, KeyboardInterrupt) as e:
             print(f"[data] {ds}: SKIPPED -> {type(e).__name__}: {str(e)[:200]}", flush=True); continue
         datasets[ds] = (X, y); pos = int(y.sum())
         leak = 0.5
@@ -1041,7 +1247,11 @@ def main(argv=None):
         print("[data]", det[-1], flush=True)
     if not datasets:
         raise SystemExit("No dataset could be loaded. Put the CSV files in --data-dir or check the internet / Kaggle access.")
-    seeds = [CONFIG["BASE_SEED"] + i for i in range(CONFIG["N_SEEDS"])]
+    backup_slug = a.backup_to or os.environ.get("BACKUP_DATASET")
+    if backup_slug and "/" not in backup_slug:
+        print("[backup] --backup-to must look like <kaggle-username>/<dataset-slug>; backup disabled"); backup_slug = None
+    s0 = a.seed_start if a.seed_start is not None else CONFIG["BASE_SEED"]
+    seeds = [s0 + i for i in range(CONFIG["N_SEEDS"])]
 
     # ---------------------------------------------------------------- main protocol: every (seed, dataset, model); seed-major so that partial runs are usable
     path = f"{a.out}/main_runs.csv"
@@ -1072,6 +1282,8 @@ def main(argv=None):
         if s == CONFIG["BASE_SEED"]:
             store[(ds, m)] = imps
         pd.DataFrame(rows).to_csv(path, index=False)
+        if backup_slug and finished % max(1, a.backup_every) == 0:
+            backup_results(a.out, backup_slug, f"{finished}/{len(combos)} runs")
     main_done = finished == len(combos)
     json.dump(names, open(f"{a.out}/feature_names.json", "w"))
 
@@ -1082,6 +1294,8 @@ def main(argv=None):
         cnt = df.groupby(["Dataset", "Seed"]).Model.nunique(); good = set(cnt[cnt == len(MODELS)].index)
         df = df[[(d, s) in good for d, s in zip(df.Dataset, df.Seed)]]
     if df.empty:
+        if backup_slug and not a.analyze_only:
+            backup_results(a.out, backup_slug, f"{finished}/{len(combos)} runs (partial)")
         print(f"\n[status] no complete (dataset, seed) block yet ({finished}/{len(combos)} runs done). Re-run the same command to continue.")
         return
     ds_ok = [d for d in datasets if d in set(df.Dataset)]
@@ -1092,7 +1306,7 @@ def main(argv=None):
     lt, cross, leaders = lambda_analysis(mt)
     tabs.update(lambda_rankings=lt, lambda_crossovers=cross, lambda_leaders=leaders, pareto=pareto_table(df, mt), rank_acceptability=rank_acceptability(mt),
                 criteria_comparison=baseline_table(mt), correlation=correlation_table(df, mt), composite_ablation=composite_ablation(df),
-                convergence_R=convergence_table(store))
+                convergence_R=convergence_table(store), nemenyi=nemenyi_table(mt), selection_change=selection_change_table(mt), metric_agreement=metric_agreement(mt))
 
     # ---------------------------------------------------------------- extras: one cached file per (analysis, dataset); only after the main runs are complete
     pending = []
@@ -1131,6 +1345,20 @@ def main(argv=None):
         tabs["complexity_sensitivity"] = collect("complexity_sensitivity", ds_ok[:1], lambda d: complexity_sensitivity({d: splits[d]}, MODELS))
         tabs["shap_rows_sensitivity"] = collect("shap_rows_sensitivity", ds_ok[:1], lambda d: rows_sensitivity({d: splits[d]}))
         tabs["kernel_vs_tree"] = collect("kernel_vs_tree", [kds], lambda d: kernel_vs_tree({d: splits[d]}))
+    vp = f"{a.out}/validation_trends.csv"
+    if not a.skip_extras and main_done and not a.analyze_only and not stopped and (a.fresh or not os.path.exists(vp)):
+        if out_of_time(2400):
+            pending.append("validation (synthetic ground-truth experiment)")
+        else:
+            print("[extra] synthetic validation (construct validity)", flush=True)
+            try:
+                validate(a.out, quick=a.quick)
+            except Exception as e:
+                print(f"[extra] validation failed -> {type(e).__name__}: {str(e)[:200]}", flush=True); pending.append("validation")
+    if os.path.exists(vp):
+        tabs["validation_trends"] = pd.read_csv(vp)
+        if os.path.exists(f"{a.out}/validation_conditions.csv"):
+            tabs["validation_conditions"] = pd.read_csv(f"{a.out}/validation_conditions.csv")
     try:
         with pd.ExcelWriter(f"{a.out}/Final_Research_Results_v4.xlsx") as xw:
             for n, t in tabs.items():
@@ -1148,23 +1376,30 @@ def main(argv=None):
     print("\n=== DATASETS (check Leakage_flag) ==="); P(tabs["datasets"])
     print(f"\n=== MAIN TABLE: mean over {df.groupby('Dataset').Seed.nunique().to_dict()} complete seeds (R={CONFIG['R']}, {CONFIG['SHAP_N']} SHAP rows) ===")
     P(mt[["Dataset", "Model", "AUC", "S_var", "S_rank", "S_perturb", "S_final", "Tradeoff", "Kendall_W", "TopK_Jaccard", "Nogueira", "Faith_gap"]])
-    for k in ["criteria_comparison", "correlation", "pareto", "lambda_leaders", "composite_ablation"]:
+    for k in ["selection_change", "nemenyi", "criteria_comparison", "metric_agreement", "correlation", "pareto", "lambda_leaders", "composite_ablation"]:
         if len(tabs[k]):
             print(f"\n=== {k.upper()} ==="); P(tabs[k] if k != "composite_ablation" else tabs[k].drop(columns=["Seed"]).groupby("Dataset").mean(numeric_only=True).reset_index())
     if len(tabs["stat_tests"]):
         print("\n=== STAT TESTS (Holm-adjusted) ==="); P(tabs["stat_tests"][tabs["stat_tests"].Metric == "S_final"])
-    for k in ["collinearity_link", "variance_decomposition", "imbalance_stability", "complexity_sensitivity", "kernel_vs_tree", "vif_summary"]:
+    for k in ["validation_trends", "collinearity_link", "variance_decomposition", "imbalance_stability", "complexity_sensitivity", "kernel_vs_tree", "vif_summary"]:
         if k in tabs and tabs[k] is not None and len(tabs[k]):
             print(f"\n=== {k.upper()} ==="); P(tabs[k])
     bad = tabs["datasets"][tabs["datasets"].Leakage_flag == "CHECK"]
     if len(bad):
         print("\nWARNING: possible leakage / over-separable target in", list(bad.Dataset), "-> inspect these datasets before using them in the paper")
 
+    nseed = df.groupby("Dataset").Seed.nunique(); few, some = nseed[nseed < 6], nseed[(nseed >= 6) & (nseed < 10)]
+    if len(few):
+        print("\nWARNING: fewer than 6 complete seeds for", few.to_dict(), "-> paired Wilcoxon cannot reach p < 0.05 there; run more seeds (--seeds 10) before quoting p-values")
+    if len(some):
+        print("\nNOTE: only", some.to_dict(), "seeds -> with Holm correction over many pairs, Wilcoxon may stay non-significant; 10 seeds are recommended for the paper")
     # ---------------------------------------------------------------- status
     complete = main_done and not pending and not stopped
     msg = (f"main runs {finished}/{len(combos)}" + (f"; extras still to do: {len(pending)}" if pending else "") +
            (" -> ALL DONE" if complete else " -> NOT FINISHED: run the SAME command again (after Save Version + re-attaching this output on Kaggle) to continue"))
     open(f"{a.out}/STATUS.txt", "w").write(msg + "\n")
+    if backup_slug and not a.analyze_only:
+        backup_results(a.out, backup_slug, "final: " + msg[:60])
     print(f"\n[status] {msg}\nSaved to {a.out}")
 
 
