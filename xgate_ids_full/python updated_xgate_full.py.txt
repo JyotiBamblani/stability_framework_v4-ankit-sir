@@ -1,0 +1,633 @@
+python updated_xgate_full.py
+xgate_final final-2026-12-17 | python 3.15.2 | numpy 2.5.5 | pandas 3.1.2 | lightgbm 4.7.0 | sklearn 1.9.1 | river 0.27.0
+Plan: 3 runs, results in the folder 'results_final' (finished runs are skipped on restart).
+
+======================================================================
+DATASET RUN: IoT-23 (time protocol)
+======================================================================
+Downloading CTU-IoT-Malware-Capture-1-1 ...
+Downloading CTU-IoT-Malware-Capture-3-1 ...
+Downloading CTU-IoT-Malware-Capture-34-1 ...
+Downloading CTU-IoT-Malware-Capture-8-1 ...
+Downloading CTU-IoT-Malware-Capture-42-1 ...
+Downloading CTU-IoT-Malware-Capture-20-1 ...
+Downloading CTU-IoT-Malware-Capture-21-1 ...
+Downloading CTU-Honeypot-Capture-4-1 ...
+Downloading CTU-Honeypot-Capture-5-1 ...
+Downloading CTU-Honeypot-Capture-7-1 ...
+  SKIPPED CTU-Honeypot-Capture-7-1: HTTP Error 404: Not Found
+  read iot23_data\CTU-IoT-Malware-Capture-1-1.conn.log.labeled: 1008748 rows
+  read iot23_data\CTU-IoT-Malware-Capture-3-1.conn.log.labeled: 156103 rows
+  read iot23_data\CTU-IoT-Malware-Capture-34-1.conn.log.labeled: 23145 rows
+  read iot23_data\CTU-IoT-Malware-Capture-8-1.conn.log.labeled: 10403 rows
+  read iot23_data\CTU-IoT-Malware-Capture-42-1.conn.log.labeled: 4426 rows
+  read iot23_data\CTU-IoT-Malware-Capture-20-1.conn.log.labeled: 3209 rows
+  read iot23_data\CTU-IoT-Malware-Capture-21-1.conn.log.labeled: 3286 rows
+  read iot23_data\CTU-Honeypot-Capture-4-1.conn.log.labeled: 452 rows
+  read iot23_data\CTU-Honeypot-Capture-5-1.conn.log.labeled: 1374 rows
+
+IoT-23 scenarios in the stream (rows, share of malicious):
+                                rows  malicious
+src                                            
+CTU-Honeypot-Capture-4-1         149      0.000
+CTU-Honeypot-Capture-5-1         454      0.000
+CTU-IoT-Malware-Capture-1-1   333155      0.536
+CTU-IoT-Malware-Capture-20-1    1060      0.006
+CTU-IoT-Malware-Capture-21-1    1085      0.005
+CTU-IoT-Malware-Capture-3-1    51555      0.971
+CTU-IoT-Malware-Capture-34-1    7644      0.921
+CTU-IoT-Malware-Capture-42-1    1462      0.001
+CTU-IoT-Malware-Capture-8-1     3436      0.795
+initial window: 120000 rows, malicious share 0.54; test stream: 280000 rows, malicious share 0.62
+RUN SETTINGS: seeds=[0, 1, 2, 3, 4, 5, 6, 7, 8, 9] (10 seeds), methods=['main'], budget=0.01
+rows=400000 features=16 initial_window=120000 attack_share=0.60
+seed=0 static       F1=0.9446 FPR=0.0084 F1_cal=0.9446 FPR_cal=0.0084 pseudo_acc=nan
+seed=0 al_only      F1=0.9631 FPR=0.0082 F1_cal=0.9631 FPR_cal=0.0082 pseudo_acc=nan
+seed=0 al_shapq     F1=0.9504 FPR=0.0073 F1_cal=0.9504 FPR_cal=0.0073 pseudo_acc=nan
+seed=0 xgate        F1=0.9506 FPR=0.0079 F1_cal=0.9506 FPR_cal=0.0079 pseudo_acc=0.9759
+seed=0 adwin_al     F1=0.9446 FPR=0.0084 F1_cal=0.9446 FPR_cal=0.0084 pseudo_acc=nan
+seed=0 cade_style   F1=0.8943 FPR=0.0085 F1_cal=0.8943 FPR_cal=0.0085 pseudo_acc=nan
+seed=0 al_shapdiv   F1=0.9657 FPR=0.0077 F1_cal=0.9657 FPR_cal=0.0077 pseudo_acc=nan
+seed=0 al_shapdiv_adapt F1=0.9671 FPR=0.0030 F1_cal=0.9646 FPR_cal=0.0030 pseudo_acc=nan
+seed=0 xgate_div    F1=0.9506 FPR=0.0080 F1_cal=0.9506 FPR_cal=0.0080 pseudo_acc=0.9758
+seed=0 xgate_bal    F1=0.9487 FPR=0.0079 F1_cal=0.9487 FPR_cal=0.0079 pseudo_acc=0.9646
+seed=0 xgate_v2     F1=0.9527 FPR=0.0050 F1_cal=0.9527 FPR_cal=0.0050 pseudo_acc=0.9727
+seed=1 static       F1=0.9447 FPR=0.0080 F1_cal=0.9447 FPR_cal=0.0080 pseudo_acc=nan
+seed=1 al_only      F1=0.9628 FPR=0.0081 F1_cal=0.9628 FPR_cal=0.0081 pseudo_acc=nan
+seed=1 al_shapq     F1=0.9631 FPR=0.0080 F1_cal=0.9631 FPR_cal=0.0080 pseudo_acc=nan
+seed=1 xgate        F1=0.9488 FPR=0.0079 F1_cal=0.9488 FPR_cal=0.0079 pseudo_acc=0.9771
+seed=1 adwin_al     F1=0.9564 FPR=0.0080 F1_cal=0.9564 FPR_cal=0.0080 pseudo_acc=nan
+seed=1 cade_style   F1=0.8384 FPR=0.0051 F1_cal=0.8384 FPR_cal=0.0051 pseudo_acc=nan
+seed=1 al_shapdiv   F1=0.9555 FPR=0.0044 F1_cal=0.9555 FPR_cal=0.0044 pseudo_acc=nan
+seed=1 al_shapdiv_adapt F1=0.9673 FPR=0.0023 F1_cal=0.9673 FPR_cal=0.0023 pseudo_acc=nan
+seed=1 xgate_div    F1=0.9506 FPR=0.0078 F1_cal=0.9506 FPR_cal=0.0078 pseudo_acc=0.9692
+seed=1 xgate_bal    F1=0.9468 FPR=0.0077 F1_cal=0.9468 FPR_cal=0.0077 pseudo_acc=0.9760
+seed=1 xgate_v2     F1=0.9551 FPR=0.0027 F1_cal=0.9551 FPR_cal=0.0027 pseudo_acc=0.9786
+seed=2 static       F1=0.9446 FPR=0.0082 F1_cal=0.9446 FPR_cal=0.0082 pseudo_acc=nan
+seed=2 al_only      F1=0.9570 FPR=0.0048 F1_cal=0.9570 FPR_cal=0.0048 pseudo_acc=nan
+seed=2 al_shapq     F1=0.9633 FPR=0.0073 F1_cal=0.9633 FPR_cal=0.0073 pseudo_acc=nan
+seed=2 xgate        F1=0.9512 FPR=0.0079 F1_cal=0.9512 FPR_cal=0.0079 pseudo_acc=0.9763
+seed=2 adwin_al     F1=0.9458 FPR=0.0082 F1_cal=0.9458 FPR_cal=0.0082 pseudo_acc=nan
+seed=2 cade_style   F1=0.8637 FPR=0.0049 F1_cal=0.8637 FPR_cal=0.0049 pseudo_acc=nan
+seed=2 al_shapdiv   F1=0.9486 FPR=0.0029 F1_cal=0.9486 FPR_cal=0.0029 pseudo_acc=nan
+seed=2 al_shapdiv_adapt F1=0.9648 FPR=0.0024 F1_cal=0.9648 FPR_cal=0.0024 pseudo_acc=nan
+seed=2 xgate_div    F1=0.9462 FPR=0.0030 F1_cal=0.9462 FPR_cal=0.0030 pseudo_acc=0.9618
+seed=2 xgate_bal    F1=0.9473 FPR=0.0078 F1_cal=0.9473 FPR_cal=0.0078 pseudo_acc=0.9766
+seed=2 xgate_v2     F1=0.9546 FPR=0.0030 F1_cal=0.9546 FPR_cal=0.0030 pseudo_acc=0.9790
+seed=3 static       F1=0.9447 FPR=0.0081 F1_cal=0.9447 FPR_cal=0.0081 pseudo_acc=nan
+seed=3 al_only      F1=0.8921 FPR=0.0048 F1_cal=0.8921 FPR_cal=0.0048 pseudo_acc=nan
+seed=3 al_shapq     F1=0.9658 FPR=0.0073 F1_cal=0.9658 FPR_cal=0.0073 pseudo_acc=nan
+seed=3 xgate        F1=0.9465 FPR=0.0079 F1_cal=0.9465 FPR_cal=0.0079 pseudo_acc=0.9674
+seed=3 adwin_al     F1=0.9447 FPR=0.0081 F1_cal=0.9447 FPR_cal=0.0081 pseudo_acc=nan
+seed=3 cade_style   F1=0.9365 FPR=0.0108 F1_cal=0.9365 FPR_cal=0.0108 pseudo_acc=nan
+seed=3 al_shapdiv   F1=0.9462 FPR=0.0030 F1_cal=0.9462 FPR_cal=0.0030 pseudo_acc=nan
+seed=3 al_shapdiv_adapt F1=0.9389 FPR=0.0023 F1_cal=0.9389 FPR_cal=0.0023 pseudo_acc=nan
+seed=3 xgate_div    F1=0.9506 FPR=0.0080 F1_cal=0.9506 FPR_cal=0.0080 pseudo_acc=0.9763
+seed=3 xgate_bal    F1=0.9451 FPR=0.0068 F1_cal=0.9451 FPR_cal=0.0068 pseudo_acc=0.9534
+seed=3 xgate_v2     F1=0.9524 FPR=0.0054 F1_cal=0.9515 FPR_cal=0.0046 pseudo_acc=0.9751
+seed=4 static       F1=0.9447 FPR=0.0081 F1_cal=0.9447 FPR_cal=0.0081 pseudo_acc=nan
+seed=4 al_only      F1=0.9621 FPR=0.0075 F1_cal=0.9621 FPR_cal=0.0075 pseudo_acc=nan
+seed=4 al_shapq     F1=0.9463 FPR=0.0029 F1_cal=0.9463 FPR_cal=0.0029 pseudo_acc=nan
+seed=4 xgate        F1=0.9483 FPR=0.0037 F1_cal=0.9483 FPR_cal=0.0037 pseudo_acc=0.9696
+seed=4 adwin_al     F1=0.9447 FPR=0.0081 F1_cal=0.9447 FPR_cal=0.0081 pseudo_acc=nan
+seed=4 cade_style   F1=0.9447 FPR=0.0081 F1_cal=0.9447 FPR_cal=0.0081 pseudo_acc=nan
+seed=4 al_shapdiv   F1=0.9599 FPR=0.0026 F1_cal=0.9599 FPR_cal=0.0026 pseudo_acc=nan
+seed=4 al_shapdiv_adapt F1=0.9414 FPR=0.0026 F1_cal=0.9414 FPR_cal=0.0026 pseudo_acc=nan
+seed=4 xgate_div    F1=0.9528 FPR=0.0078 F1_cal=0.9528 FPR_cal=0.0078 pseudo_acc=0.9751
+seed=4 xgate_bal    F1=0.9478 FPR=0.0081 F1_cal=0.9478 FPR_cal=0.0081 pseudo_acc=0.9459
+seed=4 xgate_v2     F1=0.9523 FPR=0.0037 F1_cal=0.9518 FPR_cal=0.0031 pseudo_acc=0.9722
+seed=5 static       F1=0.9447 FPR=0.0080 F1_cal=0.9447 FPR_cal=0.0080 pseudo_acc=nan
+seed=5 al_only      F1=0.9658 FPR=0.0072 F1_cal=0.9658 FPR_cal=0.0072 pseudo_acc=nan
+seed=5 al_shapq     F1=0.9591 FPR=0.0048 F1_cal=0.9591 FPR_cal=0.0048 pseudo_acc=nan
+seed=5 xgate        F1=0.9496 FPR=0.0079 F1_cal=0.9496 FPR_cal=0.0079 pseudo_acc=0.9767
+seed=5 adwin_al     F1=0.9585 FPR=0.0080 F1_cal=0.9585 FPR_cal=0.0080 pseudo_acc=nan
+seed=5 cade_style   F1=0.8477 FPR=0.0078 F1_cal=0.8477 FPR_cal=0.0078 pseudo_acc=nan
+seed=5 al_shapdiv   F1=0.9447 FPR=0.0071 F1_cal=0.9447 FPR_cal=0.0071 pseudo_acc=nan
+seed=5 al_shapdiv_adapt F1=0.9666 FPR=0.0046 F1_cal=0.9666 FPR_cal=0.0046 pseudo_acc=nan
+seed=5 xgate_div    F1=0.9461 FPR=0.0080 F1_cal=0.9461 FPR_cal=0.0079 pseudo_acc=0.9534
+seed=5 xgate_bal    F1=0.9478 FPR=0.0081 F1_cal=0.9478 FPR_cal=0.0081 pseudo_acc=0.9760
+seed=5 xgate_v2     F1=0.9539 FPR=0.0024 F1_cal=0.9539 FPR_cal=0.0024 pseudo_acc=0.9662
+seed=6 static       F1=0.9447 FPR=0.0080 F1_cal=0.9447 FPR_cal=0.0080 pseudo_acc=nan
+seed=6 al_only      F1=0.9657 FPR=0.0074 F1_cal=0.9657 FPR_cal=0.0074 pseudo_acc=nan
+seed=6 al_shapq     F1=0.9657 FPR=0.0075 F1_cal=0.9657 FPR_cal=0.0074 pseudo_acc=nan
+seed=6 xgate        F1=0.9448 FPR=0.0077 F1_cal=0.9448 FPR_cal=0.0077 pseudo_acc=0.9521
+seed=6 adwin_al     F1=0.9455 FPR=0.0109 F1_cal=0.9455 FPR_cal=0.0109 pseudo_acc=nan
+seed=6 cade_style   F1=0.9447 FPR=0.0080 F1_cal=0.9447 FPR_cal=0.0080 pseudo_acc=nan
+seed=6 al_shapdiv   F1=0.9490 FPR=0.0022 F1_cal=0.9490 FPR_cal=0.0022 pseudo_acc=nan
+seed=6 al_shapdiv_adapt F1=0.9679 FPR=0.0058 F1_cal=0.9658 FPR_cal=0.0057 pseudo_acc=nan
+seed=6 xgate_div    F1=0.9506 FPR=0.0080 F1_cal=0.9506 FPR_cal=0.0080 pseudo_acc=0.9702
+seed=6 xgate_bal    F1=0.9456 FPR=0.0079 F1_cal=0.9456 FPR_cal=0.0079 pseudo_acc=0.9537
+seed=6 xgate_v2     F1=0.9524 FPR=0.0045 F1_cal=0.9524 FPR_cal=0.0045 pseudo_acc=0.9750
+seed=7 static       F1=0.9447 FPR=0.0080 F1_cal=0.9447 FPR_cal=0.0080 pseudo_acc=nan
+seed=7 al_only      F1=0.9610 FPR=0.0080 F1_cal=0.9610 FPR_cal=0.0080 pseudo_acc=nan
+seed=7 al_shapq     F1=0.9182 FPR=0.0067 F1_cal=0.9182 FPR_cal=0.0067 pseudo_acc=nan
+seed=7 xgate        F1=0.9478 FPR=0.0078 F1_cal=0.9478 FPR_cal=0.0078 pseudo_acc=0.9770
+seed=7 adwin_al     F1=0.9606 FPR=0.0080 F1_cal=0.9606 FPR_cal=0.0080 pseudo_acc=nan
+seed=7 cade_style   F1=0.9367 FPR=0.0078 F1_cal=0.9367 FPR_cal=0.0078 pseudo_acc=nan
+seed=7 al_shapdiv   F1=0.9631 FPR=0.0080 F1_cal=0.9631 FPR_cal=0.0080 pseudo_acc=nan
+seed=7 al_shapdiv_adapt F1=0.9649 FPR=0.0022 F1_cal=0.9649 FPR_cal=0.0022 pseudo_acc=nan
+seed=7 xgate_div    F1=0.9467 FPR=0.0073 F1_cal=0.9467 FPR_cal=0.0073 pseudo_acc=0.9594
+seed=7 xgate_bal    F1=0.9466 FPR=0.0076 F1_cal=0.9466 FPR_cal=0.0076 pseudo_acc=0.9610
+seed=7 xgate_v2     F1=0.9539 FPR=0.0024 F1_cal=0.9539 FPR_cal=0.0024 pseudo_acc=0.9771
+seed=8 static       F1=0.9447 FPR=0.0081 F1_cal=0.9447 FPR_cal=0.0081 pseudo_acc=nan
+seed=8 al_only      F1=0.9640 FPR=0.0048 F1_cal=0.9640 FPR_cal=0.0048 pseudo_acc=nan
+seed=8 al_shapq     F1=0.9458 FPR=0.0046 F1_cal=0.9458 FPR_cal=0.0046 pseudo_acc=nan
+seed=8 xgate        F1=0.9508 FPR=0.0079 F1_cal=0.9508 FPR_cal=0.0079 pseudo_acc=0.9774
+seed=8 adwin_al     F1=0.9447 FPR=0.0081 F1_cal=0.9447 FPR_cal=0.0081 pseudo_acc=nan
+seed=8 cade_style   F1=0.9434 FPR=0.0077 F1_cal=0.9434 FPR_cal=0.0077 pseudo_acc=nan
+seed=8 al_shapdiv   F1=0.9501 FPR=0.0023 F1_cal=0.9501 FPR_cal=0.0023 pseudo_acc=nan
+seed=8 al_shapdiv_adapt F1=0.9688 FPR=0.0029 F1_cal=0.9679 FPR_cal=0.0028 pseudo_acc=nan
+seed=8 xgate_div    F1=0.9497 FPR=0.0046 F1_cal=0.9497 FPR_cal=0.0046 pseudo_acc=0.9780
+seed=8 xgate_bal    F1=0.9493 FPR=0.0080 F1_cal=0.9493 FPR_cal=0.0080 pseudo_acc=0.9769
+seed=8 xgate_v2     F1=0.9537 FPR=0.0028 F1_cal=0.9537 FPR_cal=0.0028 pseudo_acc=0.9611
+seed=9 static       F1=0.9675 FPR=0.0100 F1_cal=0.9675 FPR_cal=0.0100 pseudo_acc=nan
+seed=9 al_only      F1=0.9630 FPR=0.0083 F1_cal=0.9630 FPR_cal=0.0083 pseudo_acc=nan
+seed=9 al_shapq     F1=0.9631 FPR=0.0077 F1_cal=0.9631 FPR_cal=0.0077 pseudo_acc=nan
+seed=9 xgate        F1=0.9511 FPR=0.0079 F1_cal=0.9511 FPR_cal=0.0079 pseudo_acc=0.9769
+seed=9 adwin_al     F1=0.9828 FPR=0.0100 F1_cal=0.9828 FPR_cal=0.0100 pseudo_acc=nan
+seed=9 cade_style   F1=0.9675 FPR=0.0100 F1_cal=0.9675 FPR_cal=0.0100 pseudo_acc=nan
+seed=9 al_shapdiv   F1=0.9545 FPR=0.0074 F1_cal=0.9545 FPR_cal=0.0074 pseudo_acc=nan
+seed=9 al_shapdiv_adapt F1=0.9669 FPR=0.0028 F1_cal=0.9669 FPR_cal=0.0028 pseudo_acc=nan
+seed=9 xgate_div    F1=0.9528 FPR=0.0078 F1_cal=0.9528 FPR_cal=0.0078 pseudo_acc=0.9732
+seed=9 xgate_bal    F1=0.9505 FPR=0.0081 F1_cal=0.9505 FPR_cal=0.0081 pseudo_acc=0.9700
+seed=9 xgate_v2     F1=0.9535 FPR=0.0025 F1_cal=0.9535 FPR_cal=0.0025 pseudo_acc=0.9662
+
+########## DATASET: auto_time ##########
+Drift severity: static model F1 = 0.947 (mild drift, little room to improve)
+
+=== Mean / std over seeds ===
+                     F1           MCC        recall           FPR        F1_cal        FPR_cal        pseudo_acc       
+                   mean    std   mean    std   mean    std   mean    std   mean    std    mean    std       mean    std
+method                                                                                                                 
+static            0.947  0.007  0.877  0.015  0.904  0.014  0.008  0.001  0.947  0.007   0.008  0.001        NaN    NaN
+al_only           0.956  0.022  0.897  0.042  0.920  0.040  0.007  0.002  0.956  0.022   0.007  0.002        NaN    NaN
+al_shapq          0.954  0.015  0.893  0.029  0.916  0.027  0.006  0.002  0.954  0.015   0.006  0.002        NaN    NaN
+xgate             0.949  0.002  0.881  0.004  0.907  0.004  0.007  0.001  0.949  0.002   0.007  0.001      0.973  0.008
+adwin_al          0.953  0.012  0.890  0.027  0.915  0.023  0.009  0.001  0.953  0.012   0.009  0.001        NaN    NaN
+cade_style        0.912  0.047  0.818  0.078  0.845  0.078  0.008  0.002  0.912  0.047   0.008  0.002        NaN    NaN
+al_shapdiv        0.954  0.007  0.892  0.015  0.914  0.014  0.005  0.002  0.954  0.007   0.005  0.002        NaN    NaN
+al_shapdiv_adapt  0.961  0.011  0.909  0.023  0.928  0.021  0.003  0.001  0.961  0.011   0.003  0.001        NaN    NaN
+xgate_div         0.950  0.002  0.883  0.005  0.908  0.005  0.007  0.002  0.950  0.002   0.007  0.002      0.969  0.008
+xgate_bal         0.948  0.002  0.878  0.003  0.905  0.003  0.008  0.000  0.948  0.002   0.008  0.000      0.965  0.011
+xgate_v2          0.953  0.001  0.892  0.002  0.913  0.001  0.003  0.001  0.953  0.001   0.003  0.001      0.972  0.006
+
+=== Cost ===
+                  labels  accepted  retrains  shap_ms_per_1k  model_KB
+method                                                                
+static               0.0       0.0       0.0             NaN     200.5
+al_only           2800.0       0.0      28.0             NaN     200.8
+al_shapq          2800.0       0.0      28.0            60.1     201.4
+xgate             2800.0  254263.9      28.0            59.8     201.6
+adwin_al          2800.0       0.0       2.6             NaN     200.2
+cade_style        2800.0       0.0      28.0             NaN     201.5
+al_shapdiv        2800.0       0.0      28.0            53.2     201.3
+al_shapdiv_adapt  2800.0       0.0      28.0            62.9     201.4
+xgate_div         2800.0  255847.0      28.0            59.6     202.0
+xgate_bal         2800.0  256141.3      28.0            61.2     201.6
+xgate_v2          2800.0  257766.8      28.0            65.0     201.8
+
+=== Paired tests (Holm-corrected) ===
+                   comparison     metric  mean_diff  wins  p_ttest  p_wilcoxon  p_holm
+             xgate_v2 - xgate pseudo_acc    -0.0003  6/10   0.9316      0.9219  1.0000
+           al_shapq - al_only         F1    -0.0016  5/10   0.8695      0.4922  1.0000
+         al_shapdiv - al_only         F1    -0.0019  3/10   0.7788      0.1934  1.0000
+        al_shapdiv - al_shapq         F1    -0.0003  4/10   0.9592      0.6250  1.0000
+al_shapdiv_adapt - al_shapdiv         F1     0.0077  8/10   0.0947      0.0840  1.0000
+   al_shapdiv_adapt - al_only         F1     0.0058  9/10   0.2935      0.0645  1.0000
+              xgate - al_only         F1    -0.0067  1/10   0.3540      0.0840  1.0000
+             xgate - al_shapq         F1    -0.0051  4/10   0.3089      0.2754  1.0000
+            xgate_div - xgate         F1     0.0007  5/10   0.5330      0.5566  1.0000
+            xgate_bal - xgate         F1    -0.0014  1/10   0.0053      0.0098  0.0955
+             xgate_v2 - xgate         F1     0.0045 10/10   0.0000      0.0020  0.0007
+           xgate_v2 - al_only         F1    -0.0022  1/10   0.7572      0.0840  1.0000
+          xgate_v2 - al_shapq         F1    -0.0006  4/10   0.8958      0.3750  1.0000
+        xgate_v2 - al_shapdiv         F1    -0.0003  5/10   0.9019      0.9219  1.0000
+          xgate_v2 - adwin_al         F1     0.0006  6/10   0.8780      0.2754  1.0000
+        xgate_v2 - cade_style         F1     0.0417  9/10   0.0212      0.0137  0.3397
+        al_shapdiv - adwin_al         F1     0.0009  7/10   0.8411      0.3750  1.0000
+      al_shapdiv - cade_style         F1     0.0420  9/10   0.0181      0.0137  0.3074
+             xgate_v2 - xgate        FPR    -0.0040  0/10   0.0001      0.0020  0.0013
+           xgate_v2 - al_only        FPR    -0.0035  1/10   0.0005      0.0039  0.0092
+            xgate_bal - xgate        FPR     0.0003  6/10   0.4679      0.8262  1.0000
+
+=== Block-bootstrap 95% CI of the F1 difference (over stream chunks and seeds) ===
+                   comparison  mean_diff  ci_low  ci_high  excludes_zero
+           al_shapq - al_only    -0.0012 -0.0103   0.0066          False
+         al_shapdiv - al_only    -0.0016 -0.0079   0.0042          False
+        al_shapdiv - al_shapq    -0.0004 -0.0050   0.0039          False
+al_shapdiv_adapt - al_shapdiv     0.0076 -0.0016   0.0200          False
+   al_shapdiv_adapt - al_only     0.0060 -0.0044   0.0203          False
+              xgate - al_only    -0.0063 -0.0146   0.0000          False
+             xgate - al_shapq    -0.0051 -0.0138   0.0018          False
+            xgate_div - xgate     0.0007 -0.0008   0.0027          False
+            xgate_bal - xgate    -0.0014 -0.0030  -0.0000           True
+             xgate_v2 - xgate     0.0044 -0.0000   0.0103          False
+           xgate_v2 - al_only    -0.0019 -0.0077   0.0029          False
+          xgate_v2 - al_shapq    -0.0007 -0.0045   0.0029          False
+        xgate_v2 - al_shapdiv    -0.0003 -0.0019   0.0012          False
+          xgate_v2 - adwin_al     0.0005 -0.0050   0.0051          False
+        xgate_v2 - cade_style     0.0413 -0.0016   0.0994          False
+        al_shapdiv - adwin_al     0.0007 -0.0034   0.0044          False
+      al_shapdiv - cade_style     0.0416 -0.0016   0.0989          False
+
+Saved in folder results_final/ : summary_auto_time.csv, stat_tests_auto_time.csv, bootstrap_auto_time.csv
+--> IoT-23 (time protocol): done
+
+======================================================================
+DATASET RUN: IoT-23 (new-family protocol)
+======================================================================
+  read iot23_data\CTU-Honeypot-Capture-4-1.conn.log.labeled: 452 rows
+  read iot23_data\CTU-Honeypot-Capture-5-1.conn.log.labeled: 1374 rows
+  read iot23_data\CTU-IoT-Malware-Capture-1-1.conn.log.labeled: 1008748 rows
+  read iot23_data\CTU-IoT-Malware-Capture-20-1.conn.log.labeled: 3209 rows
+  read iot23_data\CTU-IoT-Malware-Capture-21-1.conn.log.labeled: 3286 rows
+  read iot23_data\CTU-IoT-Malware-Capture-3-1.conn.log.labeled: 156103 rows
+  read iot23_data\CTU-IoT-Malware-Capture-34-1.conn.log.labeled: 23145 rows
+  read iot23_data\CTU-IoT-Malware-Capture-42-1.conn.log.labeled: 4426 rows
+  read iot23_data\CTU-IoT-Malware-Capture-8-1.conn.log.labeled: 10403 rows
+holdout protocol: initial window = benign + ['PartOfAHorizontalPortScan']; attack families that first appear in the stream: ['C&C', 'Attack', 'C&C-Torii', 'FileDownload', 'C&C-FileDownload']
+
+IoT-23 scenarios in the stream (rows, share of malicious):
+                                rows  malicious
+src                                            
+CTU-Honeypot-Capture-4-1         149      0.000
+CTU-Honeypot-Capture-5-1         454      0.000
+CTU-IoT-Malware-Capture-1-1   333155      0.536
+CTU-IoT-Malware-Capture-20-1    1060      0.006
+CTU-IoT-Malware-Capture-21-1    1085      0.005
+CTU-IoT-Malware-Capture-3-1    51555      0.971
+CTU-IoT-Malware-Capture-34-1    7644      0.921
+CTU-IoT-Malware-Capture-42-1    1462      0.001
+CTU-IoT-Malware-Capture-8-1     3436      0.795
+initial window: 116471 rows, malicious share 0.54; test stream: 283529 rows, malicious share 0.62
+RUN SETTINGS: seeds=[0, 1, 2, 3, 4, 5, 6, 7, 8, 9] (10 seeds), methods=['main'], budget=0.01
+rows=400000 features=16 initial_window=116471 attack_share=0.60
+seed=0 static       F1=0.9453 FPR=0.0079 F1_cal=0.9453 FPR_cal=0.0079 pseudo_acc=nan
+seed=0 al_only      F1=0.9632 FPR=0.0082 F1_cal=0.9632 FPR_cal=0.0082 pseudo_acc=nan
+seed=0 al_shapq     F1=0.9246 FPR=0.0038 F1_cal=0.9246 FPR_cal=0.0038 pseudo_acc=nan
+seed=0 xgate        F1=0.9536 FPR=0.0078 F1_cal=0.9536 FPR_cal=0.0078 pseudo_acc=0.9809
+seed=0 adwin_al     F1=0.9619 FPR=0.0110 F1_cal=0.9619 FPR_cal=0.0110 pseudo_acc=nan
+seed=0 cade_style   F1=0.9493 FPR=0.0080 F1_cal=0.9493 FPR_cal=0.0080 pseudo_acc=nan
+seed=0 al_shapdiv   F1=0.9706 FPR=0.0079 F1_cal=0.9706 FPR_cal=0.0079 pseudo_acc=nan
+seed=0 al_shapdiv_adapt F1=0.9675 FPR=0.0020 F1_cal=0.9675 FPR_cal=0.0020 pseudo_acc=nan
+seed=0 xgate_div    F1=0.9533 FPR=0.0043 F1_cal=0.9533 FPR_cal=0.0043 pseudo_acc=0.9820
+seed=0 xgate_bal    F1=0.9528 FPR=0.0078 F1_cal=0.9528 FPR_cal=0.0078 pseudo_acc=0.9643
+seed=0 xgate_v2     F1=0.9625 FPR=0.0027 F1_cal=0.9625 FPR_cal=0.0027 pseudo_acc=0.9828
+seed=1 static       F1=0.9453 FPR=0.0078 F1_cal=0.9453 FPR_cal=0.0078 pseudo_acc=nan
+seed=1 al_only      F1=0.9677 FPR=0.0047 F1_cal=0.9677 FPR_cal=0.0047 pseudo_acc=nan
+seed=1 al_shapq     F1=0.9718 FPR=0.0081 F1_cal=0.9718 FPR_cal=0.0081 pseudo_acc=nan
+seed=1 xgate        F1=0.9363 FPR=0.0022 F1_cal=0.9363 FPR_cal=0.0022 pseudo_acc=0.9680
+seed=1 adwin_al     F1=0.9567 FPR=0.0078 F1_cal=0.9567 FPR_cal=0.0078 pseudo_acc=nan
+seed=1 cade_style   F1=0.8991 FPR=0.0066 F1_cal=0.8991 FPR_cal=0.0066 pseudo_acc=nan
+seed=1 al_shapdiv   F1=0.9655 FPR=0.0073 F1_cal=0.9655 FPR_cal=0.0073 pseudo_acc=nan
+seed=1 al_shapdiv_adapt F1=0.9671 FPR=0.0020 F1_cal=0.9671 FPR_cal=0.0020 pseudo_acc=nan
+seed=1 xgate_div    F1=0.9604 FPR=0.0079 F1_cal=0.9604 FPR_cal=0.0079 pseudo_acc=0.9807
+seed=1 xgate_bal    F1=0.9469 FPR=0.0028 F1_cal=0.9469 FPR_cal=0.0028 pseudo_acc=0.9534
+seed=1 xgate_v2     F1=0.9473 FPR=0.0020 F1_cal=0.9473 FPR_cal=0.0020 pseudo_acc=0.9720
+seed=2 static       F1=0.9453 FPR=0.0079 F1_cal=0.9453 FPR_cal=0.0079 pseudo_acc=nan
+seed=2 al_only      F1=0.9668 FPR=0.0042 F1_cal=0.9668 FPR_cal=0.0042 pseudo_acc=nan
+seed=2 al_shapq     F1=0.9473 FPR=0.0029 F1_cal=0.9473 FPR_cal=0.0029 pseudo_acc=nan
+seed=2 xgate        F1=0.9540 FPR=0.0080 F1_cal=0.9540 FPR_cal=0.0080 pseudo_acc=0.9816
+seed=2 adwin_al     F1=0.9565 FPR=0.0083 F1_cal=0.9565 FPR_cal=0.0083 pseudo_acc=nan
+seed=2 cade_style   F1=0.9234 FPR=0.0075 F1_cal=0.9234 FPR_cal=0.0075 pseudo_acc=nan
+seed=2 al_shapdiv   F1=0.9509 FPR=0.0038 F1_cal=0.9509 FPR_cal=0.0038 pseudo_acc=nan
+seed=2 al_shapdiv_adapt F1=0.9673 FPR=0.0026 F1_cal=0.9673 FPR_cal=0.0026 pseudo_acc=nan
+seed=2 xgate_div    F1=0.9545 FPR=0.0066 F1_cal=0.9545 FPR_cal=0.0066 pseudo_acc=0.9780
+seed=2 xgate_bal    F1=0.9522 FPR=0.0080 F1_cal=0.9522 FPR_cal=0.0080 pseudo_acc=0.9806
+seed=2 xgate_v2     F1=0.9574 FPR=0.0026 F1_cal=0.9574 FPR_cal=0.0026 pseudo_acc=0.9805
+seed=3 static       F1=0.9453 FPR=0.0081 F1_cal=0.9453 FPR_cal=0.0081 pseudo_acc=nan
+seed=3 al_only      F1=0.9656 FPR=0.0080 F1_cal=0.9656 FPR_cal=0.0080 pseudo_acc=nan
+seed=3 al_shapq     F1=0.9465 FPR=0.0053 F1_cal=0.9465 FPR_cal=0.0053 pseudo_acc=nan
+seed=3 xgate        F1=0.9538 FPR=0.0079 F1_cal=0.9538 FPR_cal=0.0079 pseudo_acc=0.9812
+seed=3 adwin_al     F1=0.9454 FPR=0.0109 F1_cal=0.9454 FPR_cal=0.0109 pseudo_acc=nan
+seed=3 cade_style   F1=0.9453 FPR=0.0080 F1_cal=0.9453 FPR_cal=0.0080 pseudo_acc=nan
+seed=3 al_shapdiv   F1=0.9688 FPR=0.0045 F1_cal=0.9688 FPR_cal=0.0045 pseudo_acc=nan
+seed=3 al_shapdiv_adapt F1=0.9673 FPR=0.0027 F1_cal=0.9673 FPR_cal=0.0027 pseudo_acc=nan
+seed=3 xgate_div    F1=0.9572 FPR=0.0050 F1_cal=0.9572 FPR_cal=0.0050 pseudo_acc=0.9820
+seed=3 xgate_bal    F1=0.9509 FPR=0.0078 F1_cal=0.9509 FPR_cal=0.0078 pseudo_acc=0.9804
+seed=3 xgate_v2     F1=0.9549 FPR=0.0062 F1_cal=0.9549 FPR_cal=0.0062 pseudo_acc=0.9828
+seed=4 static       F1=0.9453 FPR=0.0079 F1_cal=0.9453 FPR_cal=0.0079 pseudo_acc=nan
+seed=4 al_only      F1=0.9700 FPR=0.0041 F1_cal=0.9700 FPR_cal=0.0041 pseudo_acc=nan
+seed=4 al_shapq     F1=0.9409 FPR=0.0076 F1_cal=0.9409 FPR_cal=0.0076 pseudo_acc=nan
+seed=4 xgate        F1=0.9520 FPR=0.0078 F1_cal=0.9520 FPR_cal=0.0078 pseudo_acc=0.9804
+seed=4 adwin_al     F1=0.9457 FPR=0.0081 F1_cal=0.9457 FPR_cal=0.0081 pseudo_acc=nan
+seed=4 cade_style   F1=0.9458 FPR=0.0079 F1_cal=0.9458 FPR_cal=0.0079 pseudo_acc=nan
+seed=4 al_shapdiv   F1=0.9563 FPR=0.0026 F1_cal=0.9563 FPR_cal=0.0026 pseudo_acc=nan
+seed=4 al_shapdiv_adapt F1=0.9669 FPR=0.0026 F1_cal=0.9642 FPR_cal=0.0026 pseudo_acc=nan
+seed=4 xgate_div    F1=0.9591 FPR=0.0101 F1_cal=0.9591 FPR_cal=0.0101 pseudo_acc=0.9808
+seed=4 xgate_bal    F1=0.9449 FPR=0.0107 F1_cal=0.9449 FPR_cal=0.0107 pseudo_acc=0.9595
+seed=4 xgate_v2     F1=0.9559 FPR=0.0036 F1_cal=0.9539 FPR_cal=0.0027 pseudo_acc=0.9825
+seed=5 static       F1=0.9678 FPR=0.0102 F1_cal=0.9678 FPR_cal=0.0102 pseudo_acc=nan
+seed=5 al_only      F1=0.9676 FPR=0.0082 F1_cal=0.9676 FPR_cal=0.0082 pseudo_acc=nan
+seed=5 al_shapq     F1=0.9529 FPR=0.0027 F1_cal=0.9529 FPR_cal=0.0027 pseudo_acc=nan
+seed=5 xgate        F1=0.9469 FPR=0.0041 F1_cal=0.9469 FPR_cal=0.0041 pseudo_acc=0.9538
+seed=5 adwin_al     F1=0.9672 FPR=0.0133 F1_cal=0.9672 FPR_cal=0.0133 pseudo_acc=nan
+seed=5 cade_style   F1=0.8778 FPR=0.0098 F1_cal=0.8778 FPR_cal=0.0098 pseudo_acc=nan
+seed=5 al_shapdiv   F1=0.9642 FPR=0.0057 F1_cal=0.9642 FPR_cal=0.0057 pseudo_acc=nan
+seed=5 al_shapdiv_adapt F1=0.9697 FPR=0.0045 F1_cal=0.9693 FPR_cal=0.0021 pseudo_acc=nan
+seed=5 xgate_div    F1=0.9642 FPR=0.0079 F1_cal=0.9642 FPR_cal=0.0079 pseudo_acc=0.9794
+seed=5 xgate_bal    F1=0.9263 FPR=0.0020 F1_cal=0.9263 FPR_cal=0.0020 pseudo_acc=0.9519
+seed=5 xgate_v2     F1=0.9559 FPR=0.0030 F1_cal=0.9557 FPR_cal=0.0030 pseudo_acc=0.9827
+seed=6 static       F1=0.9453 FPR=0.0079 F1_cal=0.9453 FPR_cal=0.0079 pseudo_acc=nan
+seed=6 al_only      F1=0.9691 FPR=0.0036 F1_cal=0.9691 FPR_cal=0.0036 pseudo_acc=nan
+seed=6 al_shapq     F1=0.9438 FPR=0.0057 F1_cal=0.9438 FPR_cal=0.0057 pseudo_acc=nan
+seed=6 xgate        F1=0.9495 FPR=0.0064 F1_cal=0.9495 FPR_cal=0.0064 pseudo_acc=0.9825
+seed=6 adwin_al     F1=0.9545 FPR=0.0080 F1_cal=0.9545 FPR_cal=0.0080 pseudo_acc=nan
+seed=6 cade_style   F1=0.9453 FPR=0.0079 F1_cal=0.9453 FPR_cal=0.0079 pseudo_acc=nan
+seed=6 al_shapdiv   F1=0.9465 FPR=0.0056 F1_cal=0.9465 FPR_cal=0.0056 pseudo_acc=nan
+seed=6 al_shapdiv_adapt F1=0.9670 FPR=0.0036 F1_cal=0.9670 FPR_cal=0.0036 pseudo_acc=nan
+seed=6 xgate_div    F1=0.9481 FPR=0.0036 F1_cal=0.9480 FPR_cal=0.0032 pseudo_acc=0.9828
+seed=6 xgate_bal    F1=0.9484 FPR=0.0027 F1_cal=0.9484 FPR_cal=0.0027 pseudo_acc=0.9495
+seed=6 xgate_v2     F1=0.9570 FPR=0.0027 F1_cal=0.9570 FPR_cal=0.0027 pseudo_acc=0.9816
+seed=7 static       F1=0.9453 FPR=0.0080 F1_cal=0.9453 FPR_cal=0.0080 pseudo_acc=nan
+seed=7 al_only      F1=0.9677 FPR=0.0085 F1_cal=0.9677 FPR_cal=0.0085 pseudo_acc=nan
+seed=7 al_shapq     F1=0.9637 FPR=0.0074 F1_cal=0.9637 FPR_cal=0.0074 pseudo_acc=nan
+seed=7 xgate        F1=0.9471 FPR=0.0074 F1_cal=0.9466 FPR_cal=0.0074 pseudo_acc=0.9595
+seed=7 adwin_al     F1=0.9583 FPR=0.0080 F1_cal=0.9583 FPR_cal=0.0080 pseudo_acc=nan
+seed=7 cade_style   F1=0.9427 FPR=0.0077 F1_cal=0.9427 FPR_cal=0.0077 pseudo_acc=nan
+seed=7 al_shapdiv   F1=0.9615 FPR=0.0080 F1_cal=0.9615 FPR_cal=0.0080 pseudo_acc=nan
+seed=7 al_shapdiv_adapt F1=0.9667 FPR=0.0027 F1_cal=0.9667 FPR_cal=0.0027 pseudo_acc=nan
+seed=7 xgate_div    F1=0.9541 FPR=0.0110 F1_cal=0.9541 FPR_cal=0.0110 pseudo_acc=0.9798
+seed=7 xgate_bal    F1=0.9521 FPR=0.0079 F1_cal=0.9521 FPR_cal=0.0079 pseudo_acc=0.9799
+seed=7 xgate_v2     F1=0.9562 FPR=0.0028 F1_cal=0.9562 FPR_cal=0.0028 pseudo_acc=0.9681
+seed=8 static       F1=0.9448 FPR=0.0095 F1_cal=0.9448 FPR_cal=0.0095 pseudo_acc=nan
+seed=8 al_only      F1=0.9540 FPR=0.0053 F1_cal=0.9540 FPR_cal=0.0053 pseudo_acc=nan
+seed=8 al_shapq     F1=0.9633 FPR=0.0080 F1_cal=0.9633 FPR_cal=0.0080 pseudo_acc=nan
+seed=8 xgate        F1=0.9559 FPR=0.0079 F1_cal=0.9559 FPR_cal=0.0079 pseudo_acc=0.9805
+seed=8 adwin_al     F1=0.9667 FPR=0.0110 F1_cal=0.9667 FPR_cal=0.0110 pseudo_acc=nan
+seed=8 cade_style   F1=0.8416 FPR=0.0071 F1_cal=0.8416 FPR_cal=0.0071 pseudo_acc=nan
+seed=8 al_shapdiv   F1=0.9464 FPR=0.0057 F1_cal=0.9464 FPR_cal=0.0057 pseudo_acc=nan
+seed=8 al_shapdiv_adapt F1=0.9690 FPR=0.0027 F1_cal=0.9690 FPR_cal=0.0027 pseudo_acc=nan
+seed=8 xgate_div    F1=0.9567 FPR=0.0080 F1_cal=0.9567 FPR_cal=0.0080 pseudo_acc=0.9644
+seed=8 xgate_bal    F1=0.9503 FPR=0.0079 F1_cal=0.9503 FPR_cal=0.0079 pseudo_acc=0.9661
+seed=8 xgate_v2     F1=0.9565 FPR=0.0019 F1_cal=0.9565 FPR_cal=0.0019 pseudo_acc=0.9821
+seed=9 static       F1=0.9453 FPR=0.0079 F1_cal=0.9453 FPR_cal=0.0079 pseudo_acc=nan
+seed=9 al_only      F1=0.9702 FPR=0.0044 F1_cal=0.9702 FPR_cal=0.0044 pseudo_acc=nan
+seed=9 al_shapq     F1=0.9585 FPR=0.0023 F1_cal=0.9585 FPR_cal=0.0023 pseudo_acc=nan
+seed=9 xgate        F1=0.9530 FPR=0.0078 F1_cal=0.9530 FPR_cal=0.0078 pseudo_acc=0.9804
+seed=9 adwin_al     F1=0.9676 FPR=0.0080 F1_cal=0.9676 FPR_cal=0.0080 pseudo_acc=nan
+seed=9 cade_style   F1=0.9139 FPR=0.0075 F1_cal=0.9139 FPR_cal=0.0075 pseudo_acc=nan
+seed=9 al_shapdiv   F1=0.9703 FPR=0.0056 F1_cal=0.9703 FPR_cal=0.0056 pseudo_acc=nan
+seed=9 al_shapdiv_adapt F1=0.9665 FPR=0.0050 F1_cal=0.9665 FPR_cal=0.0050 pseudo_acc=nan
+seed=9 xgate_div    F1=0.9623 FPR=0.0079 F1_cal=0.9623 FPR_cal=0.0079 pseudo_acc=0.9869
+seed=9 xgate_bal    F1=0.9549 FPR=0.0079 F1_cal=0.9549 FPR_cal=0.0079 pseudo_acc=0.9801
+seed=9 xgate_v2     F1=0.9628 FPR=0.0026 F1_cal=0.9628 FPR_cal=0.0026 pseudo_acc=0.9813
+
+########## DATASET: auto_holdout ##########
+Drift severity: static model F1 = 0.948 (mild drift, little room to improve)
+
+=== Mean / std over seeds ===
+                     F1           MCC        recall           FPR        F1_cal        FPR_cal        pseudo_acc       
+                   mean    std   mean    std   mean    std   mean    std   mean    std    mean    std       mean    std
+method                                                                                                                 
+static            0.948  0.007  0.879  0.015  0.905  0.014  0.008  0.001  0.948  0.007   0.008  0.001        NaN    NaN
+al_only           0.966  0.005  0.918  0.010  0.938  0.009  0.006  0.002  0.966  0.005   0.006  0.002        NaN    NaN
+al_shapq          0.951  0.014  0.888  0.028  0.910  0.025  0.005  0.002  0.951  0.014   0.005  0.002        NaN    NaN
+xgate             0.950  0.006  0.884  0.011  0.909  0.011  0.007  0.002  0.950  0.006   0.007  0.002      0.975  0.011
+adwin_al          0.958  0.008  0.900  0.017  0.925  0.015  0.009  0.002  0.958  0.008   0.009  0.002        NaN    NaN
+cade_style        0.918  0.036  0.827  0.060  0.855  0.060  0.008  0.001  0.918  0.036   0.008  0.001        NaN    NaN
+al_shapdiv        0.960  0.009  0.906  0.020  0.927  0.018  0.006  0.002  0.960  0.009   0.006  0.002        NaN    NaN
+al_shapdiv_adapt  0.967  0.001  0.922  0.002  0.939  0.002  0.003  0.001  0.967  0.001   0.003  0.001        NaN    NaN
+xgate_div         0.957  0.005  0.898  0.010  0.922  0.010  0.007  0.002  0.957  0.005   0.007  0.002      0.980  0.006
+xgate_bal         0.948  0.008  0.880  0.015  0.905  0.016  0.007  0.003  0.948  0.008   0.007  0.003      0.967  0.013
+xgate_v2          0.957  0.004  0.899  0.009  0.919  0.008  0.003  0.001  0.956  0.004   0.003  0.001      0.980  0.005
+
+=== Cost ===
+                  labels  accepted  retrains  shap_ms_per_1k  model_KB
+method                                                                
+static               0.0       0.0       0.0             NaN     200.4
+al_only           2835.0       0.0      29.0             NaN     200.4
+al_shapq          2835.0       0.0      29.0            55.2     201.2
+xgate             2835.0  247030.9      29.0            55.4     201.7
+adwin_al          2835.0       0.0       3.7             NaN     199.9
+cade_style        2835.0       0.0      29.0             NaN     201.7
+al_shapdiv        2835.0       0.0      29.0            52.8     201.4
+al_shapdiv_adapt  2835.0       0.0      29.0            52.9     201.3
+xgate_div         2835.0  249098.9      29.0            54.1     201.9
+xgate_bal         2835.0  239525.0      29.0            55.7     201.6
+xgate_v2          2835.0  255340.0      29.0            56.4     201.8
+
+=== Paired tests (Holm-corrected) ===
+                   comparison     metric  mean_diff  wins  p_ttest  p_wilcoxon  p_holm
+             xgate_v2 - xgate pseudo_acc     0.0047  8/10   0.1264      0.0195  1.0000
+           al_shapq - al_only         F1    -0.0149  2/10   0.0114      0.0195  0.1594
+         al_shapdiv - al_only         F1    -0.0061  3/10   0.0652      0.0840  0.7173
+        al_shapdiv - al_shapq         F1     0.0088  7/10   0.1434      0.1602  1.0000
+al_shapdiv_adapt - al_shapdiv         F1     0.0074  7/10   0.0394      0.0488  0.4726
+   al_shapdiv_adapt - al_only         F1     0.0013  5/10   0.4621      0.8457  1.0000
+              xgate - al_only         F1    -0.0160  1/10   0.0003      0.0039  0.0053
+             xgate - al_shapq         F1    -0.0011  5/10   0.8438      1.0000  1.0000
+            xgate_div - xgate         F1     0.0068  8/10   0.0296      0.0195  0.3848
+            xgate_bal - xgate         F1    -0.0022  3/10   0.4114      0.4316  1.0000
+             xgate_v2 - xgate         F1     0.0064 10/10   0.0005      0.0020  0.0087
+           xgate_v2 - al_only         F1    -0.0096  1/10   0.0013      0.0059  0.0213
+          xgate_v2 - al_shapq         F1     0.0053  7/10   0.3351      0.2754  1.0000
+        xgate_v2 - al_shapdiv         F1    -0.0035  3/10   0.2969      0.3750  1.0000
+          xgate_v2 - adwin_al         F1    -0.0014  5/10   0.5694      0.6953  1.0000
+        xgate_v2 - cade_style         F1     0.0382 10/10   0.0077      0.0020  0.1150
+        al_shapdiv - adwin_al         F1     0.0020  6/10   0.6063      0.4922  1.0000
+      al_shapdiv - cade_style         F1     0.0417 10/10   0.0043      0.0020  0.0688
+             xgate_v2 - xgate        FPR    -0.0037  0/10   0.0002      0.0020  0.0049
+           xgate_v2 - al_only        FPR    -0.0029  0/10   0.0011      0.0020  0.0203
+            xgate_bal - xgate        FPR    -0.0002  4/10   0.7150      0.9219  1.0000
+
+=== Block-bootstrap 95% CI of the F1 difference (over stream chunks and seeds) ===
+                   comparison  mean_diff  ci_low  ci_high  excludes_zero
+           al_shapq - al_only    -0.0147 -0.0347   0.0000          False
+         al_shapdiv - al_only    -0.0058 -0.0127   0.0003          False
+        al_shapdiv - al_shapq     0.0089 -0.0007   0.0236          False
+al_shapdiv_adapt - al_shapdiv     0.0070 -0.0014   0.0172          False
+   al_shapdiv_adapt - al_only     0.0012 -0.0029   0.0057          False
+              xgate - al_only    -0.0154 -0.0324   0.0001          False
+             xgate - al_shapq    -0.0007 -0.0089   0.0067          False
+            xgate_div - xgate     0.0067 -0.0000   0.0149          False
+            xgate_bal - xgate    -0.0022 -0.0060   0.0002          False
+             xgate_v2 - xgate     0.0062 -0.0003   0.0151          False
+           xgate_v2 - al_only    -0.0093 -0.0186   0.0000          False
+          xgate_v2 - al_shapq     0.0055 -0.0035   0.0188          False
+        xgate_v2 - al_shapdiv    -0.0035 -0.0073  -0.0000           True
+          xgate_v2 - adwin_al    -0.0017 -0.0145   0.0075          False
+        xgate_v2 - cade_style     0.0378 -0.0028   0.0969          False
+        al_shapdiv - adwin_al     0.0018 -0.0082   0.0113          False
+      al_shapdiv - cade_style     0.0413 -0.0001   0.1016          False
+
+Saved in folder results_final/ : summary_auto_holdout.csv, stat_tests_auto_holdout.csv, bootstrap_auto_holdout.csv
+--> IoT-23 (new-family protocol): done
+
+======================================================================
+DATASET RUN: ToN-IoT
+======================================================================
+file md5 = e4a795cf884f67f71b28afa98efc4c14  (compare with your official copy)
+initial window: 170000 rows, malicious share 0.12; test stream: 291043 rows, malicious share 0.48
+RUN SETTINGS: seeds=[0, 1, 2, 3, 4, 5, 6, 7, 8, 9] (10 seeds), methods=['main'], budget=0.01
+rows=461043 features=33 initial_window=170000 attack_share=0.35
+
+########## DATASET: Train_Test_Network ##########
+Drift severity: static model F1 = 0.381 (strong drift, room for adaptation)
+
+=== Mean / std over seeds ===
+                     F1           MCC        recall           FPR        F1_cal        FPR_cal        pseudo_acc       
+                   mean    std   mean    std   mean    std   mean    std   mean    std    mean    std       mean    std
+method                                                                                                                 
+static            0.381  0.106  0.345  0.062  0.245  0.082  0.015  0.019  0.381  0.106   0.015  0.019        NaN    NaN
+al_only           0.685  0.066  0.559  0.049  0.552  0.089  0.046  0.028  0.685  0.067   0.046  0.028        NaN    NaN
+al_shapq          0.743  0.045  0.604  0.042  0.634  0.071  0.063  0.035  0.743  0.045   0.063  0.035        NaN    NaN
+xgate             0.749  0.037  0.589  0.055  0.657  0.050  0.090  0.034  0.749  0.038   0.089  0.035      0.898  0.045
+adwin_al          0.690  0.063  0.564  0.041  0.559  0.093  0.048  0.034  0.687  0.066   0.047  0.034        NaN    NaN
+cade_style        0.649  0.088  0.528  0.083  0.509  0.105  0.043  0.043  0.649  0.088   0.043  0.043        NaN    NaN
+al_shapdiv        0.786  0.026  0.643  0.031  0.705  0.050  0.081  0.029  0.786  0.026   0.079  0.028        NaN    NaN
+al_shapdiv_adapt  0.806  0.023  0.675  0.031  0.725  0.045  0.069  0.027  0.805  0.024   0.068  0.027        NaN    NaN
+xgate_div         0.798  0.028  0.643  0.041  0.742  0.050  0.109  0.035  0.795  0.029   0.109  0.035      0.915  0.035
+xgate_bal         0.743  0.035  0.585  0.056  0.645  0.044  0.086  0.036  0.743  0.035   0.086  0.036      0.880  0.043
+xgate_v2          0.778  0.028  0.628  0.039  0.696  0.047  0.087  0.032  0.777  0.029   0.085  0.032      0.908  0.029
+
+=== Cost ===
+                  labels  accepted  retrains  shap_ms_per_1k  model_KB
+method                                                                
+static               0.0       0.0       0.0             NaN     203.0
+al_only           2910.0       0.0      30.0             NaN     201.1
+al_shapq          2910.0       0.0      30.0           116.6     201.3
+xgate             2910.0  152879.4      30.0           110.2     202.2
+adwin_al          2910.0       0.0      23.2             NaN     201.1
+cade_style        2910.0       0.0      30.0             NaN     201.8
+al_shapdiv        2910.0       0.0      30.0           107.9     201.4
+al_shapdiv_adapt  2852.6       0.0      30.0           113.2     201.6
+xgate_div         2910.0  157212.4      30.0           119.1     202.4
+xgate_bal         2910.0  164420.1      30.0          1147.9     202.1
+xgate_v2          2856.3  156666.8      30.0           117.3     202.5
+
+=== Paired tests (Holm-corrected) ===
+                   comparison     metric  mean_diff  wins  p_ttest  p_wilcoxon  p_holm
+             xgate_v2 - xgate pseudo_acc     0.0104  6/10   0.4355      0.4316  1.0000
+           al_shapq - al_only         F1     0.0576  9/10   0.0057      0.0059  0.0746
+         al_shapdiv - al_only         F1     0.1010 10/10   0.0008      0.0020  0.0129
+        al_shapdiv - al_shapq         F1     0.0434 10/10   0.0144      0.0020  0.1438
+al_shapdiv_adapt - al_shapdiv         F1     0.0195  8/10   0.0283      0.0195  0.2550
+   al_shapdiv_adapt - al_only         F1     0.1204 10/10   0.0001      0.0020  0.0011
+              xgate - al_only         F1     0.0634  8/10   0.0093      0.0195  0.1019
+             xgate - al_shapq         F1     0.0058  5/10   0.7335      1.0000  1.0000
+            xgate_div - xgate         F1     0.0492 10/10   0.0066      0.0020  0.0793
+            xgate_bal - xgate         F1    -0.0060  4/10   0.4823      0.6250  1.0000
+             xgate_v2 - xgate         F1     0.0291  8/10   0.0386      0.0273  0.2702
+           xgate_v2 - al_only         F1     0.0925  9/10   0.0012      0.0039  0.0169
+          xgate_v2 - al_shapq         F1     0.0349  9/10   0.0304      0.0059  0.2550
+        xgate_v2 - al_shapdiv         F1    -0.0085  3/10   0.2825      0.2324  1.0000
+          xgate_v2 - adwin_al         F1     0.0876  9/10   0.0009      0.0039  0.0140
+        xgate_v2 - cade_style         F1     0.1290 10/10   0.0003      0.0020  0.0064
+        al_shapdiv - adwin_al         F1     0.0961 10/10   0.0005      0.0020  0.0094
+      al_shapdiv - cade_style         F1     0.1375 10/10   0.0003      0.0020  0.0056
+             xgate_v2 - xgate        FPR    -0.0038  7/10   0.7796      0.7695  1.0000
+           xgate_v2 - al_only        FPR     0.0404  9/10   0.0009      0.0039  0.0142
+            xgate_bal - xgate        FPR    -0.0045  6/10   0.7029      1.0000  1.0000
+
+=== Block-bootstrap 95% CI of the F1 difference (over stream chunks and seeds) ===
+                   comparison  mean_diff  ci_low  ci_high  excludes_zero
+           al_shapq - al_only     0.0567 -0.0024   0.1053          False
+         al_shapdiv - al_only     0.0986  0.0468   0.1438           True
+        al_shapdiv - al_shapq     0.0419 -0.0054   0.1063          False
+al_shapdiv_adapt - al_shapdiv     0.0199  0.0013   0.0446           True
+   al_shapdiv_adapt - al_only     0.1185  0.0732   0.1580           True
+              xgate - al_only     0.0611 -0.0091   0.1262          False
+             xgate - al_shapq     0.0045 -0.0288   0.0317          False
+            xgate_div - xgate     0.0495  0.0094   0.1001           True
+            xgate_bal - xgate    -0.0060 -0.0287   0.0144          False
+             xgate_v2 - xgate     0.0292  0.0042   0.0615           True
+           xgate_v2 - al_only     0.0903  0.0384   0.1387           True
+          xgate_v2 - al_shapq     0.0337  0.0024   0.0621           True
+        xgate_v2 - al_shapdiv    -0.0082 -0.0529   0.0304          False
+          xgate_v2 - adwin_al     0.0859  0.0383   0.1326           True
+        xgate_v2 - cade_style     0.1319  0.0464   0.2289           True
+        al_shapdiv - adwin_al     0.0941  0.0472   0.1353           True
+      al_shapdiv - cade_style     0.1402  0.0641   0.2281           True
+
+Saved in folder results_final/ : summary_Train_Test_Network.csv, stat_tests_Train_Test_Network.csv, bootstrap_Train_Test_Network.csv
+--> ToN-IoT: done
+
+======================================================================
+FINAL STATUS
+  IoT-23 (time protocol): done
+  IoT-23 (new-family protocol): done
+  ToN-IoT: done
+Send the files from results_final/ (summary_*, stat_tests_*, bootstrap_*) for the analysis.
+PS C:\Users\DELL\Desktop\Ankit Sir code\xgate_ids_full> python -c "import ssl, certifi; print('SSL:', ssl.get_default_verify_paths()); print('Certifi:', certifi.where())"python -c "import ssl, certifi; print('SSL:', ssl.get_default_verify_paths()); print('Certifi:', certifi.where())"python -c "import ssl, certifi; print('SSL:', ssl.get_default_verify_paths()); print('Certifi:', certifi.where())"
+SSL: DefaultVerifyPaths(cafile='C:\\Users\\DELL\\AppData\\Local\\Programs\\Python\\Python315\\Lib\\site-packages\\certifi\\cacert.pem', capath=None, openssl_cafile_env='SSL_CERT_FILE', openssl_cafile='C:\\Program Files\\Common Files\\SSL\\cert.pem', openssl_capath_env='SSL_CERT_DIR', openssl_capath='C:\\Program Files\\Common Files\\SSL\\certs')
+Certifi: C:\Users\DELL\AppData\Local\Programs\Python\Python315\Lib\site-packages\certifi\cacert.pem
+PS C:\Users\DELL\Desktop\Ankit Sir code\xgate_ids_full> ^C
+PS C:\Users\DELL\Desktop\Ankit Sir code\xgate_ids_full> git commit -m "Teeno runs poore ho gaye, 10 seeds aur 11 methods ke saath"
+[version3 0150840] Teeno runs poore ho gaye, 10 seeds aur 11 methods ke saath
+ 28 files changed, 1212913 insertions(+), 125 deletions(-)
+ create mode 100644 xgate_ids_full/bootstrap_Train_Test_Network.csv
+ create mode 100644 xgate_ids_full/iot23_data/CTU-Honeypot-Capture-4-1.conn.log.labeled
+ create mode 100644 xgate_ids_full/iot23_data/CTU-Honeypot-Capture-5-1.conn.log.labeled
+ create mode 100644 xgate_ids_full/iot23_data/CTU-IoT-Malware-Capture-1-1.conn.log.labeled
+ create mode 100644 xgate_ids_full/iot23_data/CTU-IoT-Malware-Capture-20-1.conn.log.labeled
+ create mode 100644 xgate_ids_full/iot23_data/CTU-IoT-Malware-Capture-21-1.conn.log.labeled
+ create mode 100644 xgate_ids_full/iot23_data/CTU-IoT-Malware-Capture-3-1.conn.log.labeled
+ create mode 100644 xgate_ids_full/iot23_data/CTU-IoT-Malware-Capture-34-1.conn.log.labeled
+ create mode 100644 xgate_ids_full/iot23_data/CTU-IoT-Malware-Capture-42-1.conn.log.labeled
+ create mode 100644 xgate_ids_full/iot23_data/CTU-IoT-Malware-Capture-8-1.conn.log.labeled
+ create mode 100644 xgate_ids_full/res4_Train_Test_Network_t0.95_q0.05_b0.01_c10000_n60_cal0.2_f0.02.csv
+ create mode 100644 xgate_ids_full/results_final/bootstrap_Train_Test_Network.csv
+ create mode 100644 xgate_ids_full/results_final/bootstrap_auto_holdout.csv
+ create mode 100644 xgate_ids_full/results_final/bootstrap_auto_time.csv
+ create mode 100644 xgate_ids_full/results_final/resF_Train_Test_Network_t0.95_q0.05_b0.01_c10000_n60_cal0.2_f0.02.csv
+ create mode 100644 xgate_ids_full/results_final/resF_auto_holdout_t0.95_q0.05_b0.01_c10000_n60_cal0.2_f0.02.csv
+ create mode 100644 xgate_ids_full/results_final/resF_auto_time_t0.95_q0.05_b0.01_c10000_n60_cal0.2_f0.02.csv
+ create mode 100644 xgate_ids_full/results_final/stat_tests_Train_Test_Network.csv
+ create mode 100644 xgate_ids_full/results_final/stat_tests_auto_holdout.csv
+ create mode 100644 xgate_ids_full/results_final/stat_tests_auto_time.csv
+ create mode 100644 xgate_ids_full/results_final/summary_Train_Test_Network.csv
+ create mode 100644 xgate_ids_full/results_final/summary_auto_holdout.csv
+ create mode 100644 xgate_ids_full/results_final/summary_auto_time.csv
+ create mode 100644 xgate_ids_full/updated_xgate_full.py
+PS C:\Users\DELL\Desktop\Ankit Sir code\xgate_ids_full> git push origin version3
+Enumerating objects: 44, done.
+Counting objects: 100% (44/44), done.
+Delta compression using up to 8 threads
+Compressing objects: 100% (43/43), done.
+Writing objects: 100% (43/43), 41.66 MiB | 2.30 MiB/s, done.
+Total 43 (delta 9), reused 0 (delta 0), pack-reused 0 (from 0)
+remote: Resolving deltas: 100% (9/9), done.
+remote: warning: File xgate_ids_full/Train_Test_Network.csv is 66.19 MB; this is larger than GitHub's recommended maximum file size of 50.00 MB
+remote: error: Trace: 1e53f5b1d7c59cf2bbb417561edee6b0ec0aaf6a682fc951f6eff338b82283e1
+remote: error: See https://gh.io/lfs for more information.
+remote: error: File xgate_ids_full/iot23_data/CTU-IoT-Malware-Capture-1-1.conn.log.labeled is 141.44 MB; this exceeds GitHub's file size limit of 100.00 MB
+remote: error: GH001: Large files detected. You may want to try Git Large File Storage - https://git-lfs.github.com.
+remote: pre-receive hook declined
+To https://github.com/JyotiBamblani/stability_framework_v4-ankit-sir.git
+ ! [remote rejected] version3 -> version3 (pre-receive hook declined)
+error: failed to push some refs to 'https://github.com/JyotiBamblani/stability_framework_v4-ankit-sir.git'
+PS C:\Users\DELL\Desktop\Ankit Sir code\xgate_ids_full> git rm --cached -- xgate_ids_full/Train_Test_Network.csv
+>> git rm --cached -r -- xgate_ids_full/iot23_data/
+fatal: pathspec 'xgate_ids_full/Train_Test_Network.csv' did not match any files
+fatal: pathspec 'xgate_ids_full/iot23_data/' did not match any files
+PS C:\Users\DELL\Desktop\Ankit Sir code\xgate_ids_full> git add .gitignore
+>> git commit -m "Remove large datasets from repository"
+fatal: pathspec '.gitignore' did not match any files
+On branch version3
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+        results.zip
+
+nothing added to commit but untracked files present (use "git add" to track)
+PS C:\Users\DELL\Desktop\Ankit Sir code\xgate_ids_full> python -m pip install git-filter-repo
+Collecting git-filter-repo
+  Downloading git_filter_repo-2.47.0-py3-none-any.whl.metadata (31 kB)
+Downloading git_filter_repo-2.47.0-py3-none-any.whl (76 kB)
+Installing collected packages: git-filter-repo
+Successfully installed git-filter-repo-2.47.0
+PS C:\Users\DELL\Desktop\Ankit Sir code\xgate_ids_full> git filter-repo --force --path xgate_ids_full/Train_Test_Network.csv --path xgate_ids_full/iot23_data/ --invert-paths
+NOTICE: Removing 'origin' remote; see 'Why is my origin removed?'
+        in the manual if you want to push back there.
+        (was https://github.com/JyotiBamblani/stability_framework_v4-ankit-sir.git)
+Parsed 9 commits
+New history written in 0.38 seconds; now repacking/cleaning...
+Repacking your repo and cleaning out old unneeded objects
+HEAD is now at 8fbe55b Teeno runs poore ho gaye, 10 seeds aur 11 methods ke saath
+Enumerating objects: 495, done.
+Counting objects: 100% (495/495), done.
+Delta compression using up to 8 threads
+Compressing objects: 100% (493/493), done.
+Writing objects: 100% (495/495), done.
+Total 495 (delta 29), reused 0 (delta 0), pack-reused 0 (from 0)
+Completely finished after 1.90 seconds.
