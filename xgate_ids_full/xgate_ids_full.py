@@ -1,20 +1,23 @@
-"""XGate-IDS v3: explanation-guided active labeling / pseudo-label gating for drift in IoT IDS.
+"""XGate-IDS v4: explanation-guided active labeling for drift in IoT intrusion detection.
 
-Covers: ablation (10 methods), published-style baselines (ADWIN retraining, CADE-style query),
-FPR calibration, paired statistics with Holm correction, a second dataset (IoT-23 or any CSV),
-and an integrity check of the ToN-IoT file.
+New in v4 (on top of v3): diversity-aware SHAP query, drift-adaptive label budget, class-balanced
+and similarity-weighted pseudo-labels, block-bootstrap confidence intervals, drift-severity report.
 
 Install:  pip install numpy pandas scipy scikit-learn lightgbm river
-Run:      python xgate_ids_v3.py                          # ToN-IoT, 10 seeds (several hours)
-          python xgate_ids_v3.py --seeds 0 1 2            # shorter
-          python xgate_ids_v3.py --methods static al_only al_shapq xgate --seeds 0
-          python xgate_ids_v3.py --sensitivity            # tau / sim-q / budget sweep
-Official ToN-IoT file:   python xgate_ids_v3.py --data /path/to/Train_Test_Network.csv
-IoT-23 (Zeek conn.log.labeled files from stratosphereips.org, one or more, comma separated):
-          python xgate_ids_v3.py --format iot23 --data "a.labeled,b.labeled" --max-rows 600000
-Any other CSV with a time column and a label column:
-          python xgate_ids_v3.py --data other.csv --time-col Timestamp --label-col Label \
-                 --normal-value Benign --drop "Flow ID,Src IP,Dst IP,Src Port"
+Both datasets, one command (IoT-23 first, then ToN-IoT):
+          python run_both.py                       # 10 seeds, several hours
+          python run_both.py --seeds 0 1 --methods static al_only al_shapq al_shapdiv xgate xgate_v2
+One dataset:
+          python xgate_ids_v4.py                                   # ToN-IoT (downloads a mirror)
+          python xgate_ids_v4.py --format iot23 --data auto        # IoT-23 (downloads 10 scenarios)
+          python xgate_ids_v4.py --format iot23 --data "iot23_data/*.labeled"   # your own files
+IoT-23 protocols (pre-declare which one you report; report both if you use both):
+   time    : initial window = earliest 30% of the stream (default)
+   holdout : initial window = benign + the most common attack family only; every other attack family
+             appears for the first time inside the stream (new-attack drift). Same for all methods.
+          python xgate_ids_v4.py --format iot23 --data auto --iot23-protocol holdout
+Seeds: 10 by default (--n-seeds 10) or an explicit list (--seeds 0 1 2).
+Useful flags: --budget 0.002 (scarce labels)  --methods full (all 17 methods)  --sensitivity
 Stopped midway? Run the same command again: finished runs are skipped.
 """
 import argparse, glob, hashlib, os, time, urllib.request, warnings
@@ -34,22 +37,40 @@ URL = ("https://raw.githubusercontent.com/PatrickYanZihui/TON_IOT_Intrusion_Dete
        "2d_detection/rawDataSet/Train_Test_Network.csv")
 TON_DROP = ["ts", "src_ip", "dst_ip", "src_port", "label", "type", "dns_query", "ssl_subject",
             "ssl_issuer", "http_uri", "http_user_agent", "weird_addl"]
-IOT23_DROP = ["ts", "uid", "id.orig_h", "id.orig_p", "id.resp_h", "tunnel_parents",
+IOT23_BASE = "https://mcfp.felk.cvut.cz/publicDatasets/IoT-23-Dataset/IndividualScenarios"
+# Mixed malware families (Hide and Seek, Muhstik, Mirai, Hakai, Torii, Trojan) + 3 benign devices.
+# Sorted by capture time, new families and devices appear over time = natural drift.
+IOT23_SCENARIOS = ["CTU-IoT-Malware-Capture-1-1", "CTU-IoT-Malware-Capture-3-1",
+                   "CTU-IoT-Malware-Capture-34-1", "CTU-IoT-Malware-Capture-8-1",
+                   "CTU-IoT-Malware-Capture-42-1", "CTU-IoT-Malware-Capture-20-1",
+                   "CTU-IoT-Malware-Capture-21-1", "CTU-Honeypot-Capture-4-1",
+                   "CTU-Honeypot-Capture-5-1", "CTU-Honeypot-Capture-7-1"]
+IOT23_DROP = ["_src", "ts", "uid", "id.orig_h", "id.orig_p", "id.resp_h", "tunnel_parents",
               "detailed-label", "label"]
 
-# method: (pseudo-label gate, label-query strategy)
+# method: (pseudo-label gate, label-query strategy, options)
+#   query: unc = least confident | shap = SHAP-novelty | shapdiv = SHAP-novelty + diversity | cade
+#   options: adapt = drift-adaptive label budget, bal = class-balanced pseudo-labels,
+#            soft = pseudo-label weight grows with SHAP similarity
 METHODS = {
-    "static":      (None,     None),
-    "al_only":     ("none",   "unc"),    # active learning, uncertainty query
-    "al_shapq":    ("none",   "shap"),   # active learning, SHAP-novelty query
-    "conf":        ("conf",   "unc"),    # confidence-gated pseudo-labels
-    "shap_gate":   ("shap",   "unc"),    # only the gate differs from conf
-    "random_gate": ("random", "unc"),    # control: same pseudo-label count as shap_gate
-    "conf_shapq":  ("conf",   "shap"),   # only the query differs from conf
-    "xgate":       ("shap",   "shap"),   # full method
-    "adwin_al":    ("none",   "unc"),    # baseline: retrain only when ADWIN fires
-    "cade_style":  ("none",   "cade"),   # baseline: CADE-style latent-distance query
+    "static":           (None,     None,      set()),
+    "al_only":          ("none",   "unc",     set()),
+    "al_shapq":         ("none",   "shap",    set()),
+    "conf":             ("conf",   "unc",     set()),
+    "shap_gate":        ("shap",   "unc",     set()),
+    "random_gate":      ("random", "unc",     set()),
+    "conf_shapq":       ("conf",   "shap",    set()),
+    "xgate":            ("shap",   "shap",    set()),
+    "adwin_al":         ("none",   "unc",     set()),
+    "cade_style":       ("none",   "cade",    set()),
+    "al_shapdiv":       ("none",   "shapdiv", set()),
+    "al_shapdiv_adapt": ("none",   "shapdiv", {"adapt"}),
+    "xgate_div":        ("shap",   "shapdiv", set()),
+    "xgate_bal":        ("shap",   "shap",    {"bal"}),
+    "xgate_v2":         ("shap",   "shapdiv", {"adapt", "bal", "soft"}),
 }
+MAIN = ["static", "al_only", "al_shapq", "al_shapdiv", "al_shapdiv_adapt", "xgate", "xgate_div",
+        "xgate_bal", "xgate_v2", "adwin_al", "cade_style"]
 
 
 # ----------------------------------------------------------------------------- data
@@ -59,6 +80,47 @@ def md5(path):
         for b in iter(lambda: f.read(1 << 20), b""):
             h.update(b)
     return h.hexdigest()
+
+
+def fetch(url, dst, insecure=False, tries=3):
+    import shutil, ssl
+    ctx = ssl._create_unverified_context() if insecure else None
+    last = None
+    for _ in range(tries):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+            with urllib.request.urlopen(req, timeout=120, context=ctx) as r, open(dst + ".part", "wb") as f:
+                shutil.copyfileobj(r, f)
+            os.replace(dst + ".part", dst)
+            return
+        except Exception as e:
+            last = e
+            time.sleep(2)
+    raise last
+
+
+def download_iot23(folder, base, insecure=False):
+    os.makedirs(folder, exist_ok=True)
+    files = []
+    for name in IOT23_SCENARIOS:
+        dst = os.path.join(folder, name + ".conn.log.labeled")
+        if not os.path.exists(dst):
+            print(f"Downloading {name} ...", flush=True)
+            try:
+                fetch(f"{base}/{name}/bro/conn.log.labeled", dst, insecure)
+            except Exception as e:
+                print(f"  SKIPPED {name}: {e}")
+                continue
+        files.append(dst)
+    if len(files) < 3:
+        raise SystemExit(
+            "\nCould not download enough IoT-23 files.\n"
+            "Option 1: add --insecure-download (fixes SSL certificate errors).\n"
+            "Option 2: download manually, for each scenario open\n"
+            f"  {IOT23_BASE}/<scenario>/bro/conn.log.labeled\n"
+            "in a browser and save it into the folder 'iot23_data' (any file name ending in .labeled),\n"
+            "then run again: python run_iot23.py")
+    return files
 
 
 def read_iot23(files):
@@ -76,6 +138,7 @@ def read_iot23(files):
                     p = line.rstrip("\n").split("\t")
                     rows.append(p[:-1] + p[-1].split())
         d = pd.DataFrame([r[:len(cols)] for r in rows if len(r) >= len(cols)], columns=cols)
+        d["_src"] = os.path.basename(f).replace(".conn.log.labeled", "")
         frames.append(d)
         print(f"  read {f}: {len(d)} rows")
     d = pd.concat(frames, ignore_index=True)
@@ -85,7 +148,14 @@ def read_iot23(files):
 
 def load(a):
     if a.format == "iot23":
-        files = [f for pat in a.data.split(",") for f in sorted(glob.glob(pat.strip()))]
+        if a.data == "auto" and glob.glob("iot23_data/*.labeled") and len(glob.glob("iot23_data/*.labeled")) >= 3:
+            files = sorted(glob.glob("iot23_data/*.labeled"))
+            a.max_rows = a.max_rows or 400000
+        elif a.data == "auto":
+            files = download_iot23("iot23_data", a.iot23_base, a.insecure_download)
+            a.max_rows = a.max_rows or 400000
+        else:
+            files = [f for pat in a.data.split(",") for f in sorted(glob.glob(pat.strip()))]
         if not files:
             raise SystemExit("No IoT-23 files found for --data")
         d, tcol, lcol = read_iot23(files), "ts", "label"
@@ -111,6 +181,28 @@ def load(a):
         y = d[lcol].astype(int).to_numpy()
     else:
         y = (d[lcol].astype(str).str.strip().str.lower() != normal.lower()).astype(int).to_numpy()
+    n0_forced = None
+    if a.format == "iot23" and a.iot23_protocol == "holdout":
+        dl = d["detailed-label"].astype(str).str.strip().to_numpy()
+        fam = pd.Series(dl[y == 1]).value_counts()
+        fam = fam[~fam.index.isin(["-", "(empty)", "nan"])]
+        if len(fam) < 2:
+            print("WARNING: fewer than 2 attack families found; using the 'time' protocol instead.")
+        else:
+            top = list(fam.index[:a.init_families])
+            pool = np.flatnonzero((y == 0) | np.isin(dl, top))
+            init_idx = pool[:int(a.init_frac * len(pool))]
+            order = np.concatenate([init_idx, np.setdiff1d(np.arange(len(y)), init_idx)])
+            d, y, n0_forced = d.iloc[order].reset_index(drop=True), y[order], len(init_idx)
+            print(f"holdout protocol: initial window = benign + {top}; attack families that first "
+                  f"appear in the stream: {list(fam.index[a.init_families:])}")
+            if min(y[:n0_forced].sum(), n0_forced - y[:n0_forced].sum()) < 500:
+                raise SystemExit("Initial window has fewer than 500 samples of a class; "
+                                 "try --init-frac 0.6 or --init-families 2.")
+    if a.format == "iot23":
+        tab = pd.DataFrame({"src": d["_src"], "attack": y}).groupby("src").attack.agg(["size", "mean"])
+        print("\nIoT-23 scenarios in the stream (rows, share of malicious):\n"
+              + tab.rename(columns={"size": "rows", "mean": "malicious"}).round(3).to_string())
     X = d.drop(columns=[c for c in drop + [tcol, lcol] if c in d.columns])
     for c in X.columns:
         if pd.api.types.is_numeric_dtype(X[c]):
@@ -121,7 +213,9 @@ def load(a):
         else:                                          # stable hash, nothing fitted on future data
             X[c] = (pd.util.hash_pandas_object(X[c].astype(str), index=False) % 100003).astype(np.int64)
     X = np.nan_to_num(X.replace([np.inf, -np.inf], np.nan).to_numpy(np.float32), nan=-1.0)
-    if "type" in d.columns and a.format == "csv":      # ToN-IoT: end of first attack campaign
+    if n0_forced is not None:
+        n0 = n0_forced
+    elif "type" in d.columns and a.format == "csv":      # ToN-IoT: end of first attack campaign
         kind = d["type"].to_numpy()
         n0 = int(np.flatnonzero(kind == kind[y == 1][0]).max()) + 1
     else:                                              # generic: both classes present, >= init-frac
@@ -129,6 +223,12 @@ def load(a):
         if len(enough) == 0:
             raise SystemExit("Fewer than 500 samples of a class; check --label-col / --normal-value.")
         n0 = max(int(a.init_frac * len(y)), int(enough[0]) + 1)
+    ts_share = y[n0:].mean()
+    print(f"initial window: {n0} rows, malicious share {y[:n0].mean():.2f}; "
+          f"test stream: {len(y) - n0} rows, malicious share {ts_share:.2f}")
+    if min(ts_share, 1 - ts_share) < 0.05:
+        print("WARNING: one class is under 5% of the test stream; F1 will be unreliable. "
+              "Use more scenarios or change --init-frac.")
     if n0 > 0.7 * len(y):
         raise SystemExit("Initial window covers over 70% of the data; reduce --init-frac.")
     return X, y, n0
@@ -141,7 +241,7 @@ def train(X, y, w, seed, trees):
     return lgb.train(p, lgb.Dataset(X, y, weight=w), num_boost_round=trees)
 
 
-def fit(LX, Ly, LS, PX, Py, seed, a):
+def fit(LX, Ly, LS, PX, Py, PW, seed, a):
     """Train on labelled + pseudo-labelled data. LS marks labels queried from the live stream.
     A share (--cal-frac) of the stream-queried NORMAL labels is held out; the decision threshold is
     raised (never below 0.5) until the FPR on that hold-out is below --fpr-target. Calibrating on
@@ -152,7 +252,7 @@ def fit(LX, Ly, LS, PX, Py, seed, a):
     if a.cal_frac > 0 and len(ic) >= 100:
         cal[ic[:int(a.cal_frac * len(ic))]] = True
     TX, Ty = np.vstack([LX[~cal], PX]), np.concatenate([Ly[~cal], Py])
-    w = np.concatenate([np.ones((~cal).sum()), np.full(len(Py), 0.5)])
+    w = np.concatenate([np.ones((~cal).sum()), PW])
     model, thr = train(TX, Ty, w, seed, a.trees), 0.5
     if cal.any():
         thr = max(0.5, float(np.quantile(model.predict(LX[cal]), 1 - a.fpr_target)))
@@ -176,6 +276,20 @@ def prototypes(model, X, y, seed, sim_q, k=5):
         P = km.cluster_centers_ / (np.linalg.norm(km.cluster_centers_, axis=1, keepdims=True) + 1e-12)
         protos[c], thr[c] = P, np.quantile((S[half:] @ P.T).max(1), sim_q)
     return protos, thr
+
+
+def diverse_pick(score, S, n_q, pool, seed):
+    """Take the pool*n_q most novel samples, cluster their SHAP vectors, label the best of each cluster."""
+    if n_q <= 0:
+        return np.array([], int)
+    cand = np.argsort(score)[:min(len(score), pool * n_q)]
+    k = min(n_q, len(np.unique(S[cand], axis=0)))
+    lab = KMeans(k, n_init=1, random_state=seed).fit(S[cand]).labels_
+    pick = [cand[lab == c][np.argmin(score[cand[lab == c]])] for c in range(k) if (lab == c).any()]
+    if len(pick) < n_q:
+        rest = [i for i in cand if i not in set(pick)]
+        pick += rest[:n_q - len(pick)]
+    return np.array(pick[:n_q], int)
 
 
 class CadeStyle:
@@ -245,16 +359,16 @@ def metrics(p, t, suffix=""):
 
 # ----------------------------------------------------------------------------- one run
 def run(method, X, y, n0, seed, a, keep_rate=1.0):
-    gate, query = METHODS[method]
-    need_shap = gate == "shap" or query == "shap"
+    gate, query, opts = METHODS[method]
+    need_shap = gate == "shap" or query in ("shap", "shapdiv")
     rng = np.random.default_rng(seed)
     init = rng.choice(n0, min(n0, 20000), replace=False)
     LX, Ly = X[init], y[init]                         # trusted labels (initial + queried)
     LS = np.zeros(len(Ly), bool)                      # True = queried from the live stream
-    PX, Py = X[:0], y[:0]                             # pseudo-labels (sliding window)
+    PX, Py, PW = X[:0], y[:0], np.zeros(0)            # pseudo-labels, their classes and weights
 
     def refit():
-        m, th = fit(LX, Ly, LS, PX, Py, seed, a)
+        m, th = fit(LX, Ly, LS, PX, Py, PW, seed, a)
         pr = prototypes(m, LX, Ly, seed, a.sim_q) if need_shap else (None, None)
         cd = CadeStyle(LX, Ly, seed) if query == "cade" else None
         return m, th, pr[0], pr[1], cd
@@ -268,18 +382,23 @@ def run(method, X, y, n0, seed, a, keep_rate=1.0):
         except ImportError:                           # river not installed: use built-in ADWIN-lite
             adwin = SimpleADWIN(a.adwin_delta)
 
+    n_chunks = int(np.ceil((len(y) - n0) / a.chunk))
+    remaining = int(a.budget * (len(y) - n0))         # total label budget of the stream
+    um_hist, cc = [], []
     raw, cal, n_acc, ok, queried, shap_t, shap_n, drift, retrains = [], [], 0, 0, 0, 0.0, 0, 0, 0
-    for s in range(n0, len(y), a.chunk):
+    for ci, s in enumerate(range(n0, len(y), a.chunk)):
         Xc, yc = X[s:s + a.chunk], y[s:s + a.chunk]
         prob = model.predict(Xc)
         yhat = (prob >= 0.5).astype(int)
         raw.append(yhat)
         cal.append((prob >= thr).astype(int))         # test first, adapt afterwards
+        cc.append((int(((yhat == 1) & (yc == 1)).sum()), int(((yhat == 1) & (yc == 0)).sum()),
+                   int(((yhat == 0) & (yc == 1)).sum()), int(((yhat == 0) & (yc == 0)).sum())))
         if gate is None:
             continue
         conf = np.maximum(prob, 1 - prob)
         accept = np.zeros(len(yc), bool) if gate == "none" else conf >= a.tau
-        score = conf                                  # lowest score gets queried
+        score, S, unmatch = conf, None, None          # lowest score gets queried
         if gate == "random":
             accept &= rng.random(len(yc)) < keep_rate
         if need_shap:
@@ -288,11 +407,13 @@ def run(method, X, y, n0, seed, a, keep_rate=1.0):
             shap_t += time.perf_counter() - t0
             shap_n += len(yc)
             sim = np.where(yhat == 1, (S @ protos[1].T).max(1), (S @ protos[0].T).max(1))
-            match = sim >= np.where(yhat == 1, pthr[1], pthr[0])
-            drift += int((~match).mean() > 3 * a.sim_q)
+            thr_s = np.where(yhat == 1, pthr[1], pthr[0])
+            match = sim >= thr_s
+            unmatch = float((~match).mean())
+            drift += int(unmatch > 3 * a.sim_q)
             if gate == "shap":
                 accept &= match
-            if query == "shap":
+            if query in ("shap", "shapdiv"):
                 score = sim + conf                    # unfamiliar and unsure samples first
         if query == "cade":
             score = -cade.drift_score(Xc)
@@ -302,8 +423,17 @@ def run(method, X, y, n0, seed, a, keep_rate=1.0):
             for u in 1 - conf:                        # label-free uncertainty stream
                 adwin.update(float(u))
                 fire |= bool(adwin.drift_detected)
-        n_q = int(a.budget * len(yc))                 # same label budget for every method
-        q = np.argsort(score + 1e-9 * rng.random(len(yc)))[:n_q]
+        if "adapt" in opts:                           # spend more labels while drift is strong
+            um_hist.append(unmatch)
+            w_t = float(np.clip(unmatch / (np.mean(um_hist) + 1e-9), 0.25, 4.0))
+            n_q = int(min(remaining, round(remaining / (n_chunks - ci) * w_t)))
+        else:
+            n_q = min(remaining, int(a.budget * len(yc)))   # same total budget for every method
+        remaining -= n_q
+        if query == "shapdiv":
+            q = diverse_pick(score, S, n_q, a.div_pool, seed)
+        else:
+            q = np.argsort(score + 1e-9 * rng.random(len(yc)))[:n_q]
         accept[q] = False
         queried += len(q)
         ok += int((yhat[accept] == yc[accept]).sum())
@@ -311,9 +441,18 @@ def run(method, X, y, n0, seed, a, keep_rate=1.0):
         LX, Ly = np.vstack([LX, Xc[q]]), np.concatenate([Ly, yc[q]])
         LS = np.concatenate([LS, np.ones(len(q), bool)])
         ai = np.flatnonzero(accept)
-        ai = rng.choice(ai, min(len(ai), 2000), replace=False)
+        if "bal" in opts:                             # equal cap per predicted class
+            ai = np.concatenate([rng.choice(ai[yhat[ai] == c], min((yhat[ai] == c).sum(), 1000),
+                                            replace=False) for c in (0, 1)])
+        else:
+            ai = rng.choice(ai, min(len(ai), 2000), replace=False)
+        if "soft" in opts and need_shap and len(ai):
+            pw = 0.25 + 0.75 * np.clip((sim[ai] - thr_s[ai]) / (1 - thr_s[ai] + 1e-9), 0, 1)
+        else:
+            pw = np.full(len(ai), 0.5)
         PX = np.vstack([PX, Xc[ai]])[-20000:]
         Py = np.concatenate([Py, yhat[ai]])[-20000:]
+        PW = np.concatenate([PW, pw])[-20000:]
         if fire and len(np.unique(np.concatenate([Ly, Py]))) == 2:
             model, thr, protos, pthr, cade = refit()
             retrains += 1
@@ -322,7 +461,8 @@ def run(method, X, y, n0, seed, a, keep_rate=1.0):
     out = dict(method=method, seed=seed, accepted=n_acc, labels=queried, retrains=retrains,
                pseudo_acc=ok / n_acc if n_acc else np.nan, drift_flags=drift,
                shap_ms_per_1k=1e6 * shap_t / shap_n if shap_n else np.nan,
-               model_KB=len(model.model_to_string()) / 1024)
+               model_KB=len(model.model_to_string()) / 1024,
+               chunks=";".join(",".join(map(str, c)) for c in cc))
     out.update(metrics(np.concatenate(raw), t))
     out.update(metrics(np.concatenate(cal), t, "_cal"))
     return out
@@ -332,21 +472,53 @@ def run(method, X, y, n0, seed, a, keep_rate=1.0):
 METRICS = ["F1", "MCC", "recall", "FPR", "F1_cal", "FPR_cal", "pseudo_acc"]
 COMPARE = [
     ("shap_gate", "conf", "pseudo_acc"), ("shap_gate", "random_gate", "pseudo_acc"),
+    ("xgate_v2", "xgate", "pseudo_acc"),
+    ("al_shapq", "al_only", "F1"), ("al_shapdiv", "al_only", "F1"), ("al_shapdiv", "al_shapq", "F1"),
+    ("al_shapdiv_adapt", "al_shapdiv", "F1"), ("al_shapdiv_adapt", "al_only", "F1"),
+    ("xgate", "al_only", "F1"), ("xgate", "al_shapq", "F1"),
+    ("xgate_div", "xgate", "F1"), ("xgate_bal", "xgate", "F1"), ("xgate_v2", "xgate", "F1"),
+    ("xgate_v2", "al_only", "F1"), ("xgate_v2", "al_shapq", "F1"), ("xgate_v2", "al_shapdiv", "F1"),
+    ("xgate_v2", "adwin_al", "F1"), ("xgate_v2", "cade_style", "F1"),
+    ("al_shapdiv", "adwin_al", "F1"), ("al_shapdiv", "cade_style", "F1"),
+    ("xgate_v2", "xgate", "FPR"), ("xgate_v2", "al_only", "FPR"), ("xgate_bal", "xgate", "FPR"),
     ("shap_gate", "conf", "F1"), ("conf_shapq", "conf", "F1"),
-    ("al_shapq", "al_only", "F1"),
-    ("xgate", "al_only", "F1"), ("xgate", "al_shapq", "F1"), ("xgate", "conf_shapq", "F1"),
-    ("al_shapq", "adwin_al", "F1"), ("al_shapq", "cade_style", "F1"),
-    ("xgate", "adwin_al", "F1"), ("xgate", "cade_style", "F1"),
-    ("al_shapq", "al_only", "F1_cal"), ("xgate", "al_only", "F1_cal"),
-    ("xgate", "al_shapq", "F1_cal"), ("xgate", "al_only", "FPR_cal"),
-    ("al_shapq", "al_only", "FPR_cal"),
 ]
+
+
+def parse_chunks(txt):
+    return np.array([[int(v) for v in c.split(",")] for c in txt.split(";")])
+
+
+def block_bootstrap(d, x, z, reps=1000, block=3):
+    """Paired circular block bootstrap over stream chunks: 95% CI for the F1 difference x - z.
+    Resamples WHERE in the stream we look (not only the random seed), so it reflects data variability."""
+    seeds = sorted(set(d[d.method == x].seed) & set(d[d.method == z].seed))
+    if not seeds or "chunks" not in d:
+        return None
+    A = [parse_chunks(d[(d.method == x) & (d.seed == s)].chunks.iloc[0]) for s in seeds]
+    B = [parse_chunks(d[(d.method == z) & (d.seed == s)].chunks.iloc[0]) for s in seeds]
+    n = A[0].shape[0]
+    rng = np.random.default_rng(0)
+    nb = int(np.ceil(n / block))
+
+    def f1(c, idx):
+        tp, fp, fn, _ = c[idx].sum(0)
+        return 2 * tp / max(2 * tp + fp + fn, 1)
+
+    diffs = []
+    for _ in range(reps):
+        idx = ((rng.integers(0, n, nb)[:, None] + np.arange(block)).ravel() % n)[:n]
+        diffs.append(np.mean([f1(p, idx) - f1(q, idx) for p, q in zip(A, B)]))
+    return np.mean(diffs), *np.percentile(diffs, [2.5, 97.5])
 
 
 def experiment(X, y, n0, a, out):
     rows = pd.read_csv(out).to_dict("records") if os.path.exists(out) else []
     have = {(r["method"], int(r["seed"])): r for r in rows}
-    methods = [m for m in METHODS if m in a.methods]
+    want = []
+    for m in a.methods:
+        want += MAIN if m == "main" else list(METHODS) if m == "full" else [m]
+    methods = [m for m in METHODS if m in want]
     for seed in a.seeds:
         for m in methods:
             if (m, seed) in have:
@@ -368,6 +540,14 @@ def experiment(X, y, n0, a, out):
 
 
 def report(d, tag):
+    print(f"\n########## DATASET: {tag} ##########")
+    st = d[d.method == "static"].F1.mean() if "static" in set(d.method) else np.nan
+    if st == st:
+        print(f"Drift severity: static model F1 = {st:.3f} "
+              f"({'strong drift, room for adaptation' if st < 0.8 else 'mild drift, little room to improve'})")
+    if st > 0.97:
+        print("WARNING: the static model already reaches F1 > 0.97, so this dataset hardly shows any "
+              "drift problem and cannot separate the methods. Use a harder dataset or scenario mix.")
     order = [m for m in METHODS if m in set(d.method)]
     g = d.groupby("method")[METRICS].agg(["mean", "std"]).loc[order]
     print("\n=== Mean / std over seeds ===\n" + g.round(3).to_string())
@@ -392,7 +572,20 @@ def report(d, tag):
         t.loc[order_p, "p_holm"] = np.minimum(adj, 1)
         print("\n=== Paired tests (Holm-corrected) ===\n" + t.round(4).to_string(index=False))
         t.to_csv(f"stat_tests_{tag}.csv", index=False)
+    boots = []
+    for x, z, metric in COMPARE:
+        if metric == "F1" and x in set(d.method) and z in set(d.method):
+            r = block_bootstrap(d, x, z)
+            if r:
+                boots.append(dict(comparison=f"{x} - {z}", mean_diff=r[0], ci_low=r[1], ci_high=r[2],
+                                  excludes_zero=bool(r[1] > 0 or r[2] < 0)))
+    if boots:
+        b = pd.DataFrame(boots)
+        print("\n=== Block-bootstrap 95% CI of the F1 difference (over stream chunks and seeds) ===\n"
+              + b.round(4).to_string(index=False))
+        b.to_csv(f"bootstrap_{tag}.csv", index=False)
     g.to_csv(f"summary_{tag}.csv")
+    print(f"\nSaved: summary_{tag}.csv, stat_tests_{tag}.csv and the res_*.csv file in this folder.")
 
 
 def main():
@@ -403,10 +596,17 @@ def main():
     ap.add_argument("--label-col", default="label")
     ap.add_argument("--normal-value", default=None, help="label text of normal traffic; omit if label is 0/1")
     ap.add_argument("--drop", default=",".join(TON_DROP))
+    ap.add_argument("--iot23-base", default=IOT23_BASE)
+    ap.add_argument("--insecure-download", action="store_true")
     ap.add_argument("--init-frac", type=float, default=0.3)
     ap.add_argument("--max-rows", type=int, default=0)
     ap.add_argument("--seeds", type=int, nargs="+", default=None)
-    ap.add_argument("--methods", nargs="+", default=list(METHODS))
+    ap.add_argument("--n-seeds", type=int, default=10, help="number of seeds 0..n-1 when --seeds is not given")
+    ap.add_argument("--iot23-protocol", choices=["time", "holdout"], default="time")
+    ap.add_argument("--init-families", type=int, default=1)
+    ap.add_argument("--methods", nargs="+", default=["main"],
+                    help="method names, or 'main' (11 methods) / 'full' (all)")
+    ap.add_argument("--div-pool", type=int, default=5)
     ap.add_argument("--chunk", type=int, default=10000)
     ap.add_argument("--trees", type=int, default=60)
     ap.add_argument("--tau", type=float, default=0.95)
@@ -417,13 +617,16 @@ def main():
     ap.add_argument("--adwin-delta", type=float, default=0.002)
     ap.add_argument("--sensitivity", action="store_true")
     a = ap.parse_args()
-    a.seeds = a.seeds or ([0, 1, 2] if a.sensitivity else list(range(10)))
+    a.seeds = a.seeds or ([0, 1, 2] if a.sensitivity else list(range(a.n_seeds)))
     X, y, n0 = load(a)
+    print(f"RUN SETTINGS: seeds={a.seeds} ({len(a.seeds)} seeds), methods={a.methods}, budget={a.budget}")
     print(f"rows={len(y)} features={X.shape[1]} initial_window={n0} attack_share={y.mean():.2f}")
     name = os.path.splitext(os.path.basename(a.data.split(",")[0]))[0]
+    if a.format == "iot23":
+        name += "_" + a.iot23_protocol
 
     def outfile():
-        return (f"res_{name}_t{a.tau}_q{a.sim_q}_b{a.budget}_c{a.chunk}_n{a.trees}"
+        return (f"res4_{name}_t{a.tau}_q{a.sim_q}_b{a.budget}_c{a.chunk}_n{a.trees}"
                 f"_cal{a.cal_frac}_f{a.fpr_target}.csv")
 
     if not a.sensitivity:
